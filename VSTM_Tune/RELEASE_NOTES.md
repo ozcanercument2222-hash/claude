@@ -1,6 +1,26 @@
 # VSTM Tune – sürüm notları
 
-## 1.7.0 (aday, 27.11.2026) – ara notalarda oktav hataları, daha kısa REALTIME gecikmesi; commit edilmedi
+## 1.8.0 (aday, 01.12.2026) – LIVE düşük gecikme denemesi (motor; eklentide henüz seçilemez)
+
+**Dinleme yapılmadı, gerçek DAW'da denenmedi.** Ayrıntılar `docs/1.8.0/VSTM_Tune_1.8.0_Changelog.md`.
+
+- **LIVE (deneme, yalnız motor ve WavProbe `live=1`):**
+  - Perde, girdiyi farklı hızda okuyup periyoda denk atlamalarla kaydırılıyor; PSOLA yok, ileriden örnek gerekmiyor.
+  - Bildirilen gecikme 1 ms. Gerçek gecikme ortalama 2,8 ms (Soprano/Alto), 4,2 ms (Tenor), 4,7 ms (Bas) (MEASURED).
+  - Sert düzeltmede notadan sapma 0,6 → 1,2 ct (Tenor); nota geçişine gerçek tepki 36 → 30 ms; atlama pürüzü yok denecek kadar az.
+- **Tur 2 (kararlı gecikme, düşük CPU):**
+  - Tenor gecikmesi p95 7,25 ms.
+  - En kötü durum: bas 19,4 → 15,0 ms, sentetik 22,0 → 17,5 ms.
+  - LIVE yükü %1,61 (REALTIME %1,71).
+  - Sert düzeltmede sent hatası artmadı (MEASURED, 73 kayıt).
+- **Tur 3, transpozda formant koruma (seçenek, varsayılan kapalı):**
+  - Ses rengi farkı +3 st'te 9,17 → 6,75 dB.
+  - Bedeli: CPU %1,65 → %2,74; kaydırılmış çıkışın ölçülen perdesi p95 15,9 → 18,3 ct.
+  - Kör dinleme bekliyor.
+- **Eklenti davranışı 1.7.0 ile aynı:** LIVE kapalıyken çıkış 1.7.0 ile bit bit aynı. EngineTest ve PluginTest (106) tümü geçti.
+- **Henüz yok:** eklentide LIVE seçimi (parametre, arayüz); LIVE'da formantı tek başına kaydırma.
+
+## 1.7.0 (aday, 27.11.2026) – ara notalarda oktav hataları, daha kısa REALTIME gecikmesi
 
 **Dinleme yapılmadı, gerçek DAW'da denenmedi.** Ayrıntılar `docs/1.7.0/VSTM_Tune_1.7.0_Changelog.md`.
 

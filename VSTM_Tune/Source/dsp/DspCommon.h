@@ -38,6 +38,19 @@ struct Biquad
         a2 = (1.0 - alpha) / a0;
     }
 
+    void setHighpass (double sampleRate, double cutoff, double q) noexcept
+    {
+        const double w0 = 2.0 * kPi * cutoff / sampleRate;
+        const double cs = std::cos (w0), sn = std::sin (w0);
+        const double alpha = sn / (2.0 * q);
+        const double a0 = 1.0 + alpha;
+        b0 = (1.0 + cs) * 0.5 / a0;
+        b1 = -(1.0 + cs) / a0;
+        b2 = b0;
+        a1 = -2.0 * cs / a0;
+        a2 = (1.0 - alpha) / a0;
+    }
+
     void reset() noexcept { z1 = z2 = 0.0; }
 
     float process (float x) noexcept

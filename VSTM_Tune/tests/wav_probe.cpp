@@ -21,6 +21,7 @@
 //==============================================================================
 #include "dsp/TuneEngine.h"
 
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -131,6 +132,12 @@ int main (int argc, char** argv)
     TuneEngine::Params p;
     bool realtime = true;
     double rtLatMs = 0.0;      // 0 = the vocal range's REALTIME latency (1.7)
+    double liveMs = 0.0;       // 1.7 LIVE prototype: > 0 = on, with this reported latency (ms)
+    double liveSmoothMs = 0.0; // 1.7 LIVE prototype: read speed smoothing (ms, 0 = the engine's default)
+    double livePredict = -1.0; // 1.7 LIVE prototype: linear pitch prediction (periods, < 0 = the engine's default)
+    double liveSpan = -1.0, liveXf = -1.0;  // 1.8 LIVE: jump search span, crossfade periods (< 0 = the engine's defaults)
+    double lpcOrder = -1.0, lpcFloor = -1.0, lpcWin = -1.0, lpcBw = -1.0, lpcPre = -1.0;  // 1.8 LIVE formant path
+    double lpcBwF0 = 0.0; double lpcInterp = 1.0, lpcKSmooth = -1.0, lpcGlide = -1.0, lpcKChange = -1.0, lpcXover = -1.0, liveFormant = 0.0; double lpcLock = -1.0, lpcResLp = -1.0, lpcResLpOrd = 8.0, lpcEvery = -1.0;
     int block = 512;
     int lockKey = -1;
     double switchEvery = 0.0;
@@ -189,6 +196,27 @@ int main (int argc, char** argv)
         else if (k == "lock")      lockKey = (int) v;
         else if (k == "realtime")  realtime = v != 0.0;
         else if (k == "rtlat")     rtLatMs = v;                     // 1.7 experiments: fixed REALTIME latency (ms, 0 = by range)
+        else if (k == "live")      liveMs = v;                      // 1.7 LIVE prototype (ms, 0 = off)
+        else if (k == "livesmooth") liveSmoothMs = v;               // 1.7 LIVE prototype: read speed smoothing (ms)
+        else if (k == "livepredict") livePredict = v;               // 1.7 LIVE prototype: pitch prediction (periods)
+        else if (k == "livespan")  liveSpan = v;                    // 1.8 LIVE: jump search span (fraction of the period)
+        else if (k == "livexf")    liveXf = v;                      // 1.8 LIVE: crossfade length (periods)
+        else if (k == "lpcorder")  lpcOrder = v;                    // 1.8 LIVE formant path: envelope order
+        else if (k == "lpcfloor")  lpcFloor = v;                    //   white-noise floor (dB under the power)
+        else if (k == "lpcwin")    lpcWin = v;                      //   analysis window (ms)
+        else if (k == "lpcbw")     lpcBw = v;                       //   bandwidth factor per order (1 = none)
+        else if (k == "lpcpre")    lpcPre = v;                      //   pre-emphasis corner (Hz, 0 = off)
+        else if (k == "lpcbwf0")   lpcBwF0 = v;                     //   extra pole widening (units of F0)
+        else if (k == "lpcinterp") lpcInterp = v;                   //   envelope glides between analyses (1) or switches (0)
+        else if (k == "lpcksmooth") lpcKSmooth = v;                 //   frame-to-frame smoothing of the envelope (0..0.95)
+        else if (k == "lpckchange") lpcKChange = v;                 //   ... released on a change of sound (Itakura dB, 0 = never)
+        else if (k == "lpcxover")  lpcXover = v;                    //   crossover to the plain read (Hz, 0 = none)
+        else if (k == "liveformant") liveFormant = v;               // 1.8 LIVE: keep the formants while transposing
+        else if (k == "lpcglide")  lpcGlide = v;                    //   gliding synthesis position (ms, 0 = read head)
+        else if (k == "lpclock")   lpcLock = v;                     //   level lock time constant (ms, 0 = off)
+        else if (k == "lpcreslp")  lpcResLp = v;                    //   residual low-pass (Hz, 0 = off)
+        else if (k == "lpcreslpord") lpcResLpOrd = v;               //   ... its order (4 or 8)
+        else if (k == "lpcevery")  lpcEvery = v;                    //   analysis every n-th hop
         else if (k == "rtwin")     p.rtWindow = (int) v;            // 1.7 experiments: REALTIME detector window
         else if (k == "block")     block = std::max (1, (int) v);
         else if (k == "switch")    switchEvery = std::max (0.0, v);
@@ -197,6 +225,31 @@ int main (int argc, char** argv)
 
     TuneEngine e;
     e.setRealtimeLatencyMs (rtLatMs);
+    if (liveMs > 0.0)
+        e.setLiveMode (true, liveMs);
+    if (liveSmoothMs > 0.0)
+        e.setLiveSmoothing (liveSmoothMs / 1000.0);
+    if (livePredict >= 0.0)
+        e.setLivePrediction (livePredict);
+    if (liveSpan >= 0.0)
+        e.setLiveJumpSpan (liveSpan);
+    if (liveXf >= 0.0)
+        e.setLiveCrossfade (liveXf);
+    e.setLiveFormantPreserve (liveFormant != 0.0);
+    e.setLiveFormantAnalysis ((int) lpcOrder, lpcFloor, lpcWin, lpcBw, lpcPre);   // negative: engine defaults
+    e.setLiveFormantSmoothing (lpcBwF0, lpcInterp != 0.0);
+    if (lpcKSmooth >= 0.0 || lpcKChange >= 0.0)
+        e.setLiveFormantFrameSmoothing (lpcKSmooth >= 0.0 ? lpcKSmooth : 0.7, lpcKChange);
+    if (lpcGlide >= 0.0)
+        e.setLiveFormantGlide (lpcGlide);
+    if (lpcXover >= 0.0)
+        e.setLiveFormantCrossover (lpcXover);
+    if (lpcLock >= 0.0)
+        e.setLiveFormantLevelLock (lpcLock);
+    if (lpcResLp >= 0.0)
+        e.setLiveFormantResidualLowpass (lpcResLp, (int) lpcResLpOrd);
+    if (lpcEvery > 0.0)
+        e.setLiveFormantAnalysisRate ((int) lpcEvery);
     e.setParams (p);                 // 1.7: as the plug-in does (prepareToPlay): the latency fits the range from the start
     e.prepare (w.rate, realtime);
     if (lockKey >= 0)
@@ -217,6 +270,7 @@ int main (int argc, char** argv)
     int64_t hopIndex = 0;
 
     long switches = 0;
+    long long processNs = 0;                 // time spent in process() only (no file I/O): the engine's load
     for (size_t pos = 0; pos < frames; pos += (size_t) block)
     {
         if (switchEvery > 0.0 && (double) pos >= (double) (switches + 1) * switchEvery * w.rate)
@@ -228,7 +282,9 @@ int main (int argc, char** argv)
         const int n = (int) std::min ((size_t) block, frames - pos);
         float* ch[2] = { w.data[0].data() + pos, nc > 1 ? w.data[1].data() + pos : nullptr };
         const int64_t blockStart = e.getInputSampleCount();
+        const auto t0 = std::chrono::steady_clock::now();
         e.process (ch, nc, n);
+        processNs += std::chrono::duration_cast<std::chrono::nanoseconds> (std::chrono::steady_clock::now() - t0).count();
         if (notes)
             e.takeNoteEvents (blockStart, [&] (int at, int note)
                               { std::fprintf (notes, "%.6f,%d\n", (double) (blockStart + at) / w.rate, note); });
@@ -250,7 +306,12 @@ int main (int argc, char** argv)
     out.channels = nc;
     out.data.resize ((size_t) nc);
     if (! writeWav (argv[2], out)) { std::fprintf (stderr, "cannot write %s\n", argv[2]); return 4; }
-    std::printf ("rendered %zu frames (+%d flush) @ %.0f Hz, latency %d samples (%.1f ms), hop %.2f ms, guard_min %.6f\n",
-                 inFrames, latency, w.rate, latency, latS * 1000.0, hopS * 1000.0, (double) e.guardMin);
+    std::printf ("rendered %zu frames (+%d flush) @ %.0f Hz, latency %d samples (%.1f ms), hop %.2f ms, guard_min %.6f, live_jumps %lld, "
+                 "live_delay_mean_ms %.2f, live_delay_max_ms %.2f, live_delay_p50_ms %.2f, live_delay_p95_ms %.2f, live_delay_p99_ms %.2f, "
+                 "process_load_pct %.3f\n",
+                 inFrames, latency, w.rate, latency, latS * 1000.0, hopS * 1000.0, (double) e.guardMin, (long long) e.getLiveJumps(),
+                 1000.0 * e.getLiveMeanDelay() / w.rate, 1000.0 * e.getLiveMaxDelay() / w.rate,
+                 e.getLiveDelayPercentileMs (0.50), e.getLiveDelayPercentileMs (0.95), e.getLiveDelayPercentileMs (0.99),
+                 100.0 * (double) processNs * 1.0e-9 / ((double) frames / w.rate));
     return 0;
 }

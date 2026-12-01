@@ -125,8 +125,87 @@ public:
     /** Tests and experiments: a fixed REALTIME latency in ms instead of the range's (0 = the range's, the
         default). Call before prepare(). */
     void setRealtimeLatencyMs (double ms) noexcept { rtLatencyMs = ms <= 0.0 ? 0.0 : std::clamp (ms, 4.0, 40.0); }
+
+    /** 1.7 LIVE prototype (tests only): REALTIME analysis, but the voice is shifted by reading the input at a
+        different speed with pitch-synchronous jumps instead of PSOLA grains, so the output needs no input
+        ahead of it: the reported latency is `ms` (the real delay moves between that and one period more).
+        Call before prepare(). */
+    void setLiveMode (bool on, double ms = 1.0) noexcept { liveMode = on; liveLatencyMs = std::clamp (ms, 0.1, 10.0); }
+    int64_t getLiveJumps() const noexcept { return liveJumps; }
+    void setLiveSmoothing (double seconds) noexcept
+    {
+        liveSmoothS = std::clamp (seconds, 0.00005, 0.05);
+        liveSmoothCoef = 1.0 - std::exp (-1.0 / (liveSmoothS * sr));
+    }
+    void setLivePrediction (double k) noexcept      { livePredict = std::clamp (k, 0.0, 2.0); }
+    void setLiveJumpSpan (double span) noexcept         { liveJumpSpan = std::clamp (span, 0.02, 0.25); }
+    void setLiveCrossfade (double periods) noexcept     { liveXfadePeriods = std::clamp (periods, 0.1, 2.0); }
+    /** Experiments (tests / WavProbe), before prepare(): the LIVE formant path's envelope analysis. Negative values
+        keep the current setting. order 8..32, floor = white-noise floor under the analysed power (dB), window (ms),
+        bandwidth = pole radius factor per order (1 = none), pre = pre-emphasis corner (Hz, 0 = off). */
+    void setLiveFormantAnalysis (int order, double floorDb, double windowMs, double bandwidth, double preHz) noexcept
+    {
+        if (order >= 0)     lpcOrder = std::clamp (order, 8, kLpcMax);
+        if (floorDb >= 0.0) lpcFloor = std::pow (10.0, -floorDb / 10.0);
+        if (windowMs > 0.0) lpcWinMs = std::clamp (windowMs, 5.0, 80.0);
+        if (bandwidth > 0.0) lpcBw = std::clamp (bandwidth, 0.9, 1.0);
+        if (preHz >= 0.0)   lpcPreHz = std::min (preHz, 2000.0);
+    }
+    /** Experiments: the poles widened further by beta * F0 while voiced (0 = off); interpolate: the envelope glides
+        between analyses (reflection coefficients blended per 16 samples) instead of switching. */
+    void setLiveFormantSmoothing (double beta, bool interpolate) noexcept
+    {
+        lpcBwF0 = std::clamp (beta, 0.0, 4.0);
+        lpcInterp = interpolate;
+    }
+    /** Experiments: one-pole smoothing of the reflection coefficients from frame to frame (0 = none). */
+    void setLiveFormantFrameSmoothing (double a, double changeDb = -1.0) noexcept
+    {
+        lpcKSmooth = std::clamp (a, 0.0, 0.95);
+        if (changeDb >= 0.0)
+            lpcKChangeDb = changeDb;
+    }
+    /** Experiments, before prepare(): the synthesis envelope follows a gliding content position pulled towards
+        the read head with this time constant (ms, 0 = the read head itself). */
+    void setLiveFormantGlide (double ms) noexcept      { lpcSPullMs = std::clamp (ms, 0.0, 100.0); }
+    /** 1.8 LIVE: keep the formants in place while transposing (LPC whitening + recolouring, see liveResidual).
+        Off by default: MEASURED it halves the formant shift but costs some periodicity (between-harmonic noise
+        +1 to +3 dB) and the measured pitch of the transposed output is less precise (p95 +2.4 ct); pending a
+        blind listening decision. Off: the plain read, bit-identical to before. */
+    void setLiveFormantPreserve (bool on) noexcept     { liveFormantEnabled = on; }
+    /** Experiments, before prepare(): crossover frequency to the plain read (Hz, 0 = none). */
+    void setLiveFormantCrossover (double hz) noexcept   { lpcXoverHz = std::max (0.0, hz); }
+    /** Experiments: the envelope analysis every `hops` analysis hops. */
+    void setLiveFormantAnalysisRate (int hops) noexcept { lpcEvery = std::max (1, hops); }
+    /** Experiments: a fixed Butterworth low-pass on the residual (Hz; 0 = automatic by the transpose; order 4 or 8). */
+    void setLiveFormantResidualLowpass (double hz, int order) noexcept
+    {
+        lpcResLpHz = std::max (0.0, hz);
+        lpcResLpOrder = order >= 8 ? 8 : 4;
+    }
+    /** Experiments, before prepare(): the formant path's level lock time constant (ms, 0 = off). */
+    void setLiveFormantLevelLock (double ms) noexcept   { liveLockMs = std::clamp (ms, 0.0, 200.0); }
+    /** Tests: mean and largest real delay of the LIVE output (samples), over voiced output. */
+    double getLiveMeanDelay() const noexcept        { return liveDelayN > 0 ? liveDelaySum / (double) liveDelayN : 0.0; }
+    double getLiveMaxDelay() const noexcept         { return liveDelayMax; }
+    /** Tests: the real delay of the voiced LIVE output that `p` (0..1) of it stays under, in ms (0.25 ms steps). */
+    double getLiveDelayPercentileMs (double p) const noexcept
+    {
+        int64_t total = 0;
+        for (auto c : liveDelayHist) total += c;
+        if (total == 0) return 0.0;
+        const auto want = (int64_t) std::ceil (p * (double) total);
+        int64_t run = 0;
+        for (int i = 0; i < kLiveHistBins; ++i)
+            if ((run += liveDelayHist[(size_t) i]) >= want)
+                return 0.25 * (i + 1);
+        return 0.25 * kLiveHistBins;
+    }
+
     int latencyNow (bool rt) const noexcept
     {
+        if (rt && liveMode)
+            return std::max (4, (int) std::lround (sr * liveLatencyMs / 1000.0));
         if (rt && rtLatencyMs > 0.0)
             return (int) std::lround (sr * rtLatencyMs / 1000.0);
         return latencyFor (sr, rt, params.range);
@@ -140,6 +219,7 @@ public:
         realtime = realtimeMode;
         latency = latencyNow (realtime);
         unvoicedHop = std::max (32.0, std::round (sr * 0.004));
+        liveSmoothCoef = 1.0 - std::exp (-1.0 / (liveSmoothS * sr));
 
         for (auto& b : in)  b.assign ((size_t) kRing, 0.0f);
         for (auto& b : acc) b.assign ((size_t) kRing, 0.0f);
@@ -147,6 +227,32 @@ public:
         xfade.assign ((size_t) kRing, -1.0f);
         monoLp.assign ((size_t) kRing, 0.0f);
         marks.assign ((size_t) kMarkRing, Mark {});
+        // 1.8 LIVE formant preservation: residual rings, the analysis window (25 ms Hann) and its frame buffer;
+        // sized here so the audio thread never allocates
+        for (auto& b : res) b.assign ((size_t) kRing, 0.0f);
+        {
+            const int W = std::max (64, (int) std::lround (lpcWinMs / 1000.0 * sr));
+            lpcWin.assign ((size_t) W, 0.0f);
+            lpcBuf.assign ((size_t) W, 0.0f);
+            for (int i = 0; i < W; ++i)
+                lpcWin[(size_t) i] = (float) (0.5 - 0.5 * std::cos (2.0 * kPi * (i + 0.5) / W));
+        }
+        liveFormantFade = 1.0f / (float) std::max (1.0, 0.010 * sr);
+        lpcMu = lpcPreHz > 0.0 ? (float) std::exp (-2.0 * kPi * lpcPreHz / sr) : 0.0f;   // pre-emphasis, same corner at every rate
+        lpcResLpN = 0;
+        lpcResLpTranspose = -1000.0f;                          // designed when the path switches on
+        lpcSPull = lpcSPullMs > 0.0 ? 1.0 - std::exp (-1.0 / (lpcSPullMs / 1000.0 * sr)) : 0.0;
+        lpcXoverN = lpcXoverHz > 0.0 && lpcXoverHz < 0.4 * sr ? 2 : 0;
+        for (int ch = 0; ch < 2; ++ch)
+            for (int k = 0; k < 2; ++k)
+            {
+                lpcXoverLp[ch][k].setLowpass (sr, std::max (1.0, lpcXoverHz), 0.70710678);
+                lpcXoverHp[ch][k].setHighpass (sr, std::max (1.0, lpcXoverHz), 0.70710678);
+                lpcXoverPlain[ch][k].setLowpass (sr, std::max (1.0, lpcXoverHz), 0.70710678);
+                lpcXoverLp[ch][k].reset(); lpcXoverHp[ch][k].reset(); lpcXoverPlain[ch][k].reset();
+            }
+        liveLockCoef = liveLockMs > 0.0 ? 1.0 - std::exp (-1.0 / (liveLockMs / 1000.0 * sr)) : 0.0;
+        liveLockGainCoef = liveLockMs > 0.0 ? 1.0 - std::exp (-4.0 / (liveLockMs / 1000.0 * sr)) : 0.0;
 
         detector.prepare (sr, decim);
         detector.setNewestAligned (realtime && params.freshAnalysis);
@@ -266,6 +372,25 @@ public:
         lastS = -1.0e9;
         lastGrainSrc = -1.0e9;
         usedMarkPos = -1.0e9;
+        liveInit = false;
+        liveXLeft = 0;
+        liveRatio = 1.0;
+        liveSeenRecs = liveSeenMarks = -1;
+        for (auto& b : res) std::fill (b.begin(), b.end(), 0.0f);
+        lpcHead = lpcCount = 0;
+        lpcHops = 0;
+        for (auto& s : lpcY) std::fill (std::begin (s), std::end (s), 0.0f);
+        lpcYPos = 0;
+        for (auto& s : lpcXp) std::fill (std::begin (s), std::end (s), 0.0f);
+        lpcXpPos = 0;
+        lpcDe[0] = lpcDe[1] = 0.0f;
+        liveFormantOn = false;
+        liveFormantMix = liveXoverMix = 0.0f;
+        liveFormantWarm = 0;
+        liveJumps = 0;
+        liveDelaySum = liveDelayMax = 0.0;
+        liveDelayN = 0;
+        liveDelayHist.fill (0);
         lastGrainVoiced = false;
         lastSrcOffset = 0.0;
         lastHOut = 0.0;
@@ -388,6 +513,52 @@ public:
                 mono += x;
             }
             mono /= (float) nc;
+            // 1.8 LIVE formant preservation: on while transposing (and until it has faded out)
+            {
+                const bool liveNow = liveMode && realtime;
+                if (! liveNow && liveFormantOn)
+                {
+                    liveFormantOn = false;                     // LIVE left: nothing of it is played any more
+                    liveFormantMix = liveXoverMix = 0.0f;
+                }
+                if (liveNow && ! liveFormantOn && liveFormantWanted())
+                {
+                    liveFormantOn = true;
+                    liveFormantWarm = 0;
+                    for (auto& s : lpcY) std::fill (std::begin (s), std::end (s), 0.0f);
+                    lpcDe[0] = lpcDe[1] = 0.0f;
+                    liveLockPp = liveLockPf = 0.0;
+                    liveLockGain = 1.0;
+                    liveUpdateResidualLowpass (true);
+                    lpcHead = lpcCount = 0;                    // no stale frame from an earlier use is blended in
+                    lpcSPos = livePos;
+                    liveXoverMix = 0.0f;
+                    for (int ch = 0; ch < 2; ++ch)
+                        for (int k = 0; k < 2; ++k)
+                        {
+                            lpcXoverLp[ch][k].reset();
+                            lpcXoverHp[ch][k].reset();
+                            lpcXoverPlain[ch][k].reset();
+                        }
+                    lpcHops = 0;
+                    lpcWBlock = lpcSBlock = -1;
+                    // the pre-emphasized history the whitening filter needs, from the input ring
+                    for (int ch = 0; ch < nc; ++ch)
+                        for (int j = 1; j < kLpcRing; ++j)
+                        {
+                            const int64_t k = nIn - j;
+                            lpcXp[ch][(lpcXpPos - j) & (kLpcRing - 1)] = in[(size_t) ch][(size_t) (k & kMask)]
+                                                                        - lpcMu * in[(size_t) ch][(size_t) ((k - 1) & kMask)];
+                        }
+                    liveLpcAnalyse (nc);
+                }
+                if (liveFormantOn)
+                {
+                    if (params.transpose != lpcResLpTranspose)
+                        liveUpdateResidualLowpass (false);
+                    liveResidual (nc);
+                }
+            }
             const float lp = aa2.process (aa1.process (mono));
             monoLp[(size_t) (nIn & kMask)] = lp;
             if (++decPhase >= decim)
@@ -398,7 +569,14 @@ public:
             ++nIn;
 
             if (nIn % hop == 0)
+            {
                 analysisHop();
+                if (liveFormantOn && ++lpcHops >= lpcEvery)
+                {
+                    lpcHops = 0;
+                    liveLpcAnalyse (nc);                       // every 2nd hop (~6 ms), from the next sample on
+                }
+            }
 
             // ---- output (synthesis axis position t = nIn - 1 - accLatency; the content it shows is
             //      t - D, D = 0 unless the latency changed while playing, see setRealtime())
@@ -422,15 +600,121 @@ public:
                 continue;
             }
 
-            placeGrains (t);
-
             const size_t ti = (size_t) (t & kMask);
-            const float xf = xfade[ti];          // < 0: plain sum, else unvoiced -> voiced crossfade
-            xfade[ti] = -1.0f;
             const float vg = levelGain;          // level of the shifted voice (exactly 1 without transpose / formant)
             float dryPow = 0.0f, voicedPow = 0.0f, dryPeak = 0.0f, voicedPeak = 0.0f;
-            bool onlyVoiced = xf < 0.0f;
+            bool onlyVoiced = false;
             float dryCh[2] = { 0.0f, 0.0f }, wetCh[2] = { 0.0f, 0.0f };
+            if (liveMode && realtime)
+            {
+                // 1.7 LIVE prototype: no grains, the read heads (see liveAdvance); the marks follow the newest
+                // input on every sample, not only at the analysis hops, so the pitch at the read head is fresh
+                generateMarks();
+                liveAdvance();
+                for (int ch = 0; ch < nc; ++ch)
+                {
+                    dryCh[ch] = std::abs (dOff) > 0.0 ? dryAt (ch, (double) t - dOff) : in[(size_t) ch][ti];
+                    wetCh[ch] = liveSample (ch);
+                }
+                if (liveFormantOn)
+                {
+                    // the shifted residual with the envelope of the content being played put back; faded in once
+                    // 30 ms of residual exist behind the read head, out when the transpose is gone
+                    {
+                        // the synthesis envelope follows a content position that glides (no period jumps)
+                        if (lpcSPull > 0.0)
+                        {
+                            lpcSPos += liveRatio;
+                            lpcSPos += (livePos - lpcSPos) * lpcSPull;
+                            lpcSPos = std::min (lpcSPos, (double) (nIn - 1));
+                        }
+                        else
+                            lpcSPos = livePos;
+                        const auto pos = (int64_t) std::floor (lpcSPos);
+                        const int64_t block = pos - (((pos % kLpcBlock) + kLpcBlock) % kLpcBlock);
+                        if (block != lpcSBlock)
+                        {
+                            lpcCoefFor (block, lpcSCoef);
+                            lpcSBlock = block;
+                        }
+                    }
+                    float yCh[2] = { 0.0f, 0.0f };
+                    double pp = 0.0, pf = 0.0;
+                    for (int ch = 0; ch < nc; ++ch)
+                    {
+                        const float u = liveSynth (ch, liveResidualSample (ch));
+                        lpcY[ch][lpcYPos] = u;
+                        float y = u + lpcMu * lpcDe[ch];                  // de-emphasis
+                        if (! std::isfinite (y) || std::abs (y) > 1.0e4f)
+                            y = 0.0f;
+                        lpcDe[ch] = y;
+                        yCh[ch] = y;
+                        pp += (double) wetCh[ch] * wetCh[ch];
+                        pf += (double) y * y;
+                    }
+                    // level lock: the envelope model can leave a harmonic in one of its valleys (short level dips);
+                    // the plain read of the same content has the right level, so the short-term power follows it
+                    float lock = 1.0f;
+                    if (liveLockCoef > 0.0)
+                    {
+                        liveLockPp += (pp - liveLockPp) * liveLockCoef;
+                        liveLockPf += (pf - liveLockPf) * liveLockCoef;
+                        const double target = std::clamp (std::sqrt ((liveLockPp + 1.0e-12) / (liveLockPf + 1.0e-12)), 0.5, 2.0);
+                        liveLockGain += (target - liveLockGain) * liveLockGainCoef;
+                        lock = (float) liveLockGain;
+                    }
+                    for (int ch = 0; ch < nc; ++ch)
+                    {
+                        const float kept = lock * yCh[ch], plain = wetCh[ch];
+                        float voice = kept, ref = plain;
+                        if (lpcXoverN > 0)
+                        {
+                            // Linkwitz-Riley crossover: the formant-kept voice below, the plain read above (the
+                            // envelope matters below ~6 kHz; above it the plain read stays clean at sound changes).
+                            // The plain reference it fades from is the plain read through the same crossover (an
+                            // allpass), itself faded in from the untouched read while the path warms up / ends.
+                            float lo = kept, hiP = plain, loP = plain;
+                            for (int k = 0; k < 2; ++k)
+                            {
+                                lo = lpcXoverLp[ch][k].process (lo);
+                                hiP = lpcXoverHp[ch][k].process (hiP);
+                                loP = lpcXoverPlain[ch][k].process (loP);
+                            }
+                            voice = lo + hiP;
+                            ref = plain + liveXoverMix * (loP + hiP - plain);
+                        }
+                        wetCh[ch] = ref + liveFormantMix * (voice - ref);
+                    }
+                    lpcYPos = (lpcYPos + 1) & (kLpcRing - 1);
+                    const bool want = liveFormantWanted();
+                    const int warmNeed = (int) (0.03 * sr);
+                    if (want)
+                    {
+                        if (lpcXoverN > 0)
+                            liveXoverMix = std::min (1.0f, liveXoverMix + liveFormantFade);
+                        if (liveFormantWarm <= warmNeed)
+                            ++liveFormantWarm;
+                        else
+                            liveFormantMix = std::min (1.0f, liveFormantMix + liveFormantFade);
+                    }
+                    else if (liveFormantMix > 0.0f)
+                        liveFormantMix = std::max (0.0f, liveFormantMix - liveFormantFade);
+                    else
+                    {
+                        liveXoverMix = std::max (0.0f, liveXoverMix - liveFormantFade);
+                        if (liveXoverMix <= 0.0f)
+                            liveFormantOn = false;                 // back to the untouched read, nothing left to fade
+                    }
+                }
+                liveEndSample();
+                pruneMarks (t);
+            }
+            else
+            {
+            placeGrains (t);
+            const float xf = xfade[ti];          // < 0: plain sum, else unvoiced -> voiced crossfade
+            xfade[ti] = -1.0f;
+            onlyVoiced = xf < 0.0f;
             for (int ch = 0; ch < nc; ++ch)
             {
                 float& v = acc[(size_t) ch][ti];
@@ -445,6 +729,7 @@ public:
                 dryCh[ch] = dry;
                 wetCh[ch] = xf < 0.0f ? vv + u : u + xf * (vv - u);
                 v = u = 0.0f;
+            }
             }
 
             // Output safety limiter on the processed voice (1.3, P0 peak safety). PSOLA can raise peaks
@@ -501,7 +786,7 @@ public:
                 }
                 channels[ch][i] = dryCh[ch] + wetGain * (wet - dryCh[ch]);
             }
-            if (levelActive || std::abs (vg - 1.0f) > 0.0f)
+            if (! liveMode && (levelActive || std::abs (vg - 1.0f) > 0.0f))
                 updateLevelGain (onlyVoiced && voicedPow > 0.0f, dryPow, voicedPow, dryPeak, voicedPeak);
         }
     }
@@ -921,6 +1206,7 @@ private:
         rec.voiced = r.voiced;
         recWrite = (recWrite + 1) % kRecRing;
         recCount = std::min (recCount + 1, kRecRing);
+        ++recVersion;                           // also when this record replaced the previous one (same recWrite)
 
         // 1.3 (P0, note timing): a hard-tune switch takes effect where the voice crossed the midpoint,
         // not where the decision became certain, for the hops whose grains are not placed yet. HQ has
@@ -965,6 +1251,7 @@ private:
         }
         marks[(size_t) ((markHead + markCount) % kMarkRing)] = { pos, period, voiced };
         ++markCount;
+        ++markVersion;
         lastMarkPos = pos;
         lastMarkVoiced = voiced;
     }
@@ -976,8 +1263,17 @@ private:
     void refreshProvisionalMarks() noexcept
     {
         // provisional marks are only among the newest ones (a mark older than the latency has been used by a
-        // grain and frozen): look at the last 64 at most
-        for (int i = std::max (1, markCount - 64); i < markCount; ++i)
+        // grain and frozen): look at the last 64 at most. LIVE places every mark as soon as it can, so its
+        // provisional marks are exactly the newest run of them: start where that run starts (called on every
+        // sample there; the 64-mark walk was most of LIVE's extra load)
+        int from = std::max (1, markCount - 64);
+        if (liveMode)
+        {
+            from = markCount;
+            while (from > std::max (1, markCount - 64) && markAt (from - 1).provisional)
+                --from;
+        }
+        for (int i = from; i < markCount; ++i)
         {
             Mark& m = marks[(size_t) ((markHead + i) % kMarkRing)];
             if (! m.provisional)
@@ -994,8 +1290,10 @@ private:
             }
             const double T = m.predT;
             const int half = (int) (T * 0.5);
-            const int radius = std::max (2, (int) (T / 6.0));
-            const double predicted = prev.pos + T;
+            // LIVE: searched near where the provisional alignment put it (both find the same pulse), a quarter of
+            // the radius: the second alignment of every mark was most of the rest of LIVE's extra load
+            const int radius = liveMode ? std::max (2, (int) (T / 24.0)) : std::max (2, (int) (T / 6.0));
+            const double predicted = liveMode ? m.pos : prev.pos + T;
             if (predicted + radius + half + 3 > (double) nIn)
                 break;                               // not yet, nor the ones after it
             const double pos = refineMarkFrom (prev.pos, predicted, T, half, radius, half);
@@ -1004,6 +1302,7 @@ private:
             m.pos = pos;
             m.period = spacing > 0.7 * T && spacing < 1.4 * T ? (float) spacing : (float) T;
             m.provisional = false;
+            ++markVersion;
             // the provisional marks after it were placed relative to where it was: they move with it (none of
             // them has been used either), so their spacing stays what it was measured to be
             for (int j = i + 1; j < markCount; ++j)
@@ -1017,6 +1316,8 @@ private:
     {
         if (realtime)
             refreshProvisionalMarks();
+        // (tried: no refresh in LIVE, where no grain uses the marks: 15 % less load, but the newest spacings were
+        // less exact, hard tune 1.2 -> 1.4 ct off the note; the refresh stays, see liveMode in refreshProvisionalMarks)
         // never let mark generation fall far behind (e.g. after silence at start-up)
         if (lastMarkPos < (double) nIn - kRing / 4)
             lastMarkPos = (double) nIn - kRing / 8;
@@ -1096,7 +1397,10 @@ private:
         const auto p0 = (int64_t) std::llround (prevPos);
         const double carry = prevPos - (double) p0;
         const auto c0 = (int64_t) std::llround (predicted - carry);
-        const int step = half > 200 ? 2 : 1;
+        // 1.8: every (sample rate / 48 kHz)-th sample: the compared signal is low-passed under ~3.4 kHz at every
+        // rate, so 48 kHz worth of it says all there is, and the cost no longer grows with the square of the rate
+        // (192 kHz: 4x the samples per period and 4x the search positions). 44.1 / 48 kHz: unchanged.
+        const int step = std::max (half > 200 ? 2 : 1, (int) std::lround (sr / 48000.0));
         const int jLo = ahead - 2 * half, jHi = ahead;         // a window of 2 * half samples, `ahead` past the mark
 
         double ea = 0.0;
@@ -1510,11 +1814,540 @@ private:
         }
     }
 
+    //------------------------------------------------------------ 1.7 LIVE prototype
+    // The output reads the input at speed r = output pitch / input pitch. Its delay d = newest sample - read
+    // position then drifts by (1 - r) per sample; it is kept between the reported latency and one period more
+    // by jumping one period (back when d reaches the latency, forward when it exceeds it by a period), at a
+    // point where the waveform repeats (normalised correlation), with a raised-cosine crossfade between the
+    // two read heads. Nothing reads ahead of the newest input sample.
+
+    /** The input pitch at the read head: the spacing of the newest voiced marks (about a period old), else
+        the detector's (about 12 ms old). */
+    double liveLocalMidi (double fallback) const noexcept
+    {
+        // the newest voiced mark spacing: the freshest pitch there is (the mean of 4 spacings was worse, hard tune
+        // 5.6 -> 10.1 ct median off the note: the voice moves, a later estimate leaves more of it uncorrected)
+        int used = 0;
+        double first = 0.0, last = 0.0;
+        for (int i = markCount - 1; i >= 1 && used < 1; --i)
+        {
+            const Mark& m = markAt (i);
+            const Mark& p = markAt (i - 1);
+            if (! m.voiced || ! p.voiced || m.period < 8.0f)
+                break;
+            const double sp = m.pos - p.pos;
+            if (sp < 0.7 * m.period || sp > 1.4 * m.period)
+                break;
+            if (used == 0) last = m.pos;
+            first = p.pos;
+            ++used;
+        }
+        if (used >= 1)
+        {
+            const double m1 = hzToMidi (sr * used / (last - first));
+            if (livePredict > 0.0 && markCount >= 3)
+            {
+                const Mark& a = markAt (markCount - 2);
+                const Mark& b = markAt (markCount - 3);
+                const double sp = a.pos - b.pos;
+                if (a.voiced && b.voiced && sp > 0.7 * a.period && sp < 1.4 * a.period)
+                {
+                    const double m2 = hzToMidi (sr / sp);
+                    return m1 + livePredict * std::clamp (m1 - m2, -0.5, 0.5);   // one period on, at most 1/2 st
+                }
+            }
+            return m1;
+        }
+        return fallback;
+    }
+
+    /** The newest voiced mark spacing (samples), 0 when there is none. */
+    double liveLocalPeriod() const noexcept
+    {
+        if (markCount < 2)
+            return 0.0;
+        const Mark& m = markAt (markCount - 1);
+        const Mark& p = markAt (markCount - 2);
+        const double sp = m.pos - p.pos;
+        return m.voiced && p.voiced && m.period >= 8.0f && sp > 0.7 * m.period && sp < 1.4 * m.period ? sp : 0.0;
+    }
+
+    double liveJumpSpan = 0.10;              // jumps are searched within +-10 % of the period (experiments: setLiveJump;
+                                             // MEASURED 73 recordings: +-8 % band 1.08 periods but hard tune p90 16.9 ct,
+                                             // -15/+18 % 16.6 ct with a 1.18-period band, +-10 % 16.8 ct)
+    double liveMaxPeriodS = 0.015;           // longer periods (under ~67 Hz: vocal fry, the lowest bass) are not shifted
+
+    // 1.8 LIVE formant preservation (while transposing): the input is whitened by its own LPC envelope (residual
+    // rings `res`), the read heads shift the residual, and the envelope of the content being played is put back.
+    // With no shift the two filters are exact inverses: the output is the input again.
+    static constexpr int kLpcMax = 32;                    // highest order
+    static constexpr int kLpcRing = 64;                   // the short filter rings: a power of two above kLpcMax
+    static_assert ((kLpcRing & (kLpcRing - 1)) == 0 && kLpcRing > kLpcMax, "kLpcRing: power of two above kLpcMax");
+    static constexpr int kLpcFrames = 64;
+    static constexpr int kLpcBlock = 16;                  // coefficients change every 16 samples of content
+    struct LpcFrame { int64_t from = 0; double k[kLpcMax + 1] {}; };   // reflection coefficients (stable to blend)
+    std::array<LpcFrame, kLpcFrames> lpcFrames {};
+    int lpcHead = 0, lpcCount = 0;
+    int lpcOrder = 32;                        // MEASURED: 32 keeps the formants better than 24 (envelope distance)
+    int lpcHops = 0, lpcEvery = 8;            // analysis on every lpcEvery-th hop (~23 ms)
+    std::vector<float> res[2], lpcWin, lpcBuf;
+    float lpcY[2][kLpcRing] {};                // synthesis filter states (the last outputs, circular)
+    int lpcYPos = 0;
+    // pre-emphasis (1 - mu z^-1) before the envelope, so the weak upper bands (2-8 kHz, 30-60 dB under the
+    // first formant) are modelled too; undone (de-emphasis) after the synthesis filter
+    float lpcMu = 0.97f;
+    double lpcFloor = 1.0e-4;                 // white-noise floor (-40 dB), analysis window (ms), bandwidth factor,
+    double lpcWinMs = 25.0, lpcBw = 0.994;    // pre-emphasis corner (Hz): setLiveFormantAnalysis()
+    double lpcPreHz = 1000.0;
+    double lpcBwF0 = 0.0;                     // extra pole widening in units of F0 (setLiveFormantSmoothing)
+    bool lpcInterp = true;                    // envelope glides between analyses (setLiveFormantSmoothing)
+    double lpcKChangeDb = 6.0;                // ... not across a change of sound (Itakura ratio, dB; 0 = always)
+    double lpcKSmooth = 0.7;                  // one-pole smoothing of the reflection coefficients across frames:
+                                              // an envelope that moves while the read heads shift the residual
+                                              // leaves sidebands between the harmonics (MEASURED: +2.6 dB noise with
+                                              // a 6 ms update, none with this ~65 ms smoothing)
+    double lpcSPos = 0.0, lpcSPull = 0.0, lpcSPullMs = 0.0;   // gliding synthesis position (pull time constant, ms)
+    int64_t lpcWBlock = -1, lpcSBlock = -1;   // the content blocks the whitening / synthesis coefficients are for
+    double lpcWCoef[kLpcMax + 1] {}, lpcSCoef[kLpcMax + 1] {};
+    double lpcResLpHz = 0.0;                  // low-pass on the residual (Hz, 0 = off) and its order (4 or 8)
+    int lpcResLpOrder = 8, lpcResLpN = 0;
+    float lpcResLpTranspose = -1000.0f;       // the transpose the low-pass was designed for
+    Biquad lpcResLp[2][4];
+    double lpcXoverHz = 6000.0;               // crossover to the plain read above this (Hz, 0 = none): MEASURED,
+                                              // the plain read keeps the top band free of bursts at sound changes
+    int lpcXoverN = 0;
+    Biquad lpcXoverLp[2][2], lpcXoverHp[2][2], lpcXoverPlain[2][2];   // the plain read gets the same allpass sum
+    float liveXoverMix = 0.0f;                // 0 = untouched plain read, 1 = through the crossover (10 ms fades)
+    double liveLockMs = 20.0;                 // level lock: power followers (ms, 0 = off), the gain follows in 1/4 of it
+    double liveLockCoef = 0.0, liveLockGainCoef = 0.0;
+    double liveLockPp = 0.0, liveLockPf = 0.0, liveLockGain = 1.0;
+    float lpcXp[2][kLpcRing] {};               // the pre-emphasized input (the last samples, circular)
+    int lpcXpPos = 0;
+    float lpcDe[2] {};                        // de-emphasis states (the last outputs)
+    bool liveFormantEnabled = false;          // setLiveFormantPreserve()
+    bool liveFormantOn = false;               // residual and frames being made
+    float liveFormantMix = 0.0f;              // 0 = plain LIVE output, 1 = formant-preserved (10 ms fades)
+    float liveFormantFade = 0.0001f;
+    int liveFormantWarm = 0;                  // samples of residual made since it was switched on
+    double liveXfadePeriods = 0.5;            // crossfade length in periods (16 samples .. 4 ms)
+
+    /** The jump (samples, sign = direction) near one period T that lands where the waveform repeats best:
+        the period before the read head against the period before the jumped-to position. */
+    double liveFindJump (double T, int dir) const noexcept
+    {
+        const int lo = (int) std::floor ((1.0 - liveJumpSpan) * T), hi = (int) std::ceil ((1.0 + liveJumpSpan) * T);
+        const int win = std::max (16, (int) std::lround (T));
+        const int step = win > 400 ? 2 : 1;
+        const auto p0 = (int64_t) std::llround (livePos);
+        const int64_t newest = nIn - 1;
+        double ea = 0.0;
+        for (int j = 0; j < win; j += step)
+        {
+            const float a = monoLp[(size_t) ((p0 - win + j) & kMask)];
+            ea += (double) a * a;
+        }
+        int bestJ = (int) std::lround (T);
+        double bestScore = -2.0;
+        for (int J = lo; J <= hi; ++J)
+        {
+            const int64_t q = p0 + (int64_t) dir * J;
+            if (q + 2 > newest)
+                break;
+            double num = 0.0, eb = 0.0;
+            for (int j = 0; j < win; j += step)
+            {
+                const float a = monoLp[(size_t) ((p0 - win + j) & kMask)];
+                const float b = monoLp[(size_t) ((q - win + j) & kMask)];
+                num += (double) a * b;
+                eb += (double) b * b;
+            }
+            const double sc = num / std::sqrt (ea * eb + 1.0e-20);
+            if (sc > bestScore) { bestScore = sc; bestJ = J; }
+        }
+        return (double) dir * bestJ;
+    }
+
+    void liveStartJump (double jump, int len) noexcept
+    {
+        liveXPos = livePos + jump;
+        liveXLen = std::max (1, len);
+        liveXLeft = liveXLen;
+        ++liveJumps;
+    }
+
+    /** One output sample's worth: the read speed from the newest decision, the heads moved, a jump started
+        when the delay leaves its range. */
+    void liveAdvance() noexcept
+    {
+        const double newest = (double) (nIn - 1);
+        const double dMin = (double) latency;
+        if (! liveInit)
+        {
+            livePos = newest - dMin;
+            liveXLeft = 0;
+            liveRatio = 1.0;
+            liveInit = true;
+        }
+
+        // the target speed changes only with a new decision (analysis hop) or new marks (about once a period):
+        // computed then, not on every sample (pow / log2 per sample cost more than the rest of LIVE together)
+        if (recVersion != liveSeenRecs || markVersion != liveSeenMarks || curVoiced != liveSeenVoiced)
+        {
+            liveSeenRecs = recVersion;
+            liveSeenMarks = markVersion;
+            liveSeenVoiced = curVoiced;
+            liveTarget = 1.0;
+            liveTargetVoiced = false;
+            if (recCount > 0)
+            {
+                const Rec& h = recs[(size_t) ((recWrite - 1 + kRecRing) % kRecRing)];
+                // a period longer than liveMaxPeriodS is not shifted: every jump is a whole period, so its delay
+                // would swing by that much (vocal fry at 48 Hz: up to 22 ms); the voice goes through as it is
+                if (h.voiced && curVoiced && curPeriod > liveMaxPeriodS * sr)
+                    liveTargetVoiced = true;
+                else if (h.voiced && curVoiced)
+                {
+                    const double local = liveLocalMidi (h.inMidi);
+                    const double outMidi = h.outMidi + h.pass * (local - h.inMidi);
+                    // (tried: passing the voice through while it has moved > 0.35 / 0.5 st from the pitch the decision
+                    // saw: note changes were not reached sooner, 29.7 -> 29.5 ms, and more output was off the note)
+                    liveTarget = std::clamp (std::pow (2.0, (outMidi - local) / 12.0), 0.5, 2.0);
+                    liveTargetVoiced = true;
+                }
+            }
+        }
+        const double target = liveTarget;
+        const bool voiced = liveTargetVoiced;
+        liveRatio += (target - liveRatio) * liveSmoothCoef;
+
+        livePos += liveRatio;
+        if (liveXLeft > 0)
+            liveXPos += liveRatio;
+
+        if (liveXLeft == 0)
+        {
+            const double d = newest - livePos;
+            // the period to jump: the newest mark spacing (about a period old) rather than the detector's (~12 ms
+            // old, and twice the period when it reads an octave low), searched within +-8 % instead of -15 / +18 %:
+            // the delay then stays within the latency + 1.08 periods
+            const double tl = voiced ? liveLocalPeriod() : 0.0;
+            const double td = voiced && curPeriod > 8.0 ? curPeriod : 0.0;
+            // the mark spacing only where it agrees with the detector within 15 % (in noise or at a vibrato's turn
+            // one spacing alone made the delay larger, not smaller: noise 5 dB max 15.0 -> 16.6 ms)
+            const double T = tl > 8.0 && td > 0.0 && std::abs (tl / td - 1.0) < 0.15 ? tl : td;
+            if (td > liveMaxPeriodS * sr)
+            {
+                // not shifted (see liveTarget): no jumps; the delay stays where it is until the next gap
+            }
+            else if (T > 0.0)
+            {
+                const int len = (int) std::clamp (liveXfadePeriods * T, 16.0, 0.004 * sr);
+                const double guard = std::max (0.0, liveRatio - 1.0) * len + 2.0;
+                if (d < dMin + guard)
+                    liveStartJump (liveFindJump (T, -1), len);                 // pitch up: one period back
+                else if (d > dMin + (1.0 + liveJumpSpan) * T + guard)
+                    liveStartJump (liveFindJump (T, +1), len);                 // pitch down: one period forward
+            }
+            else if (d > dMin + 1.0)
+                liveStartJump (d - dMin, (int) (0.004 * sr));                   // no period: forward to the shortest delay
+        }
+        // never at or past the newest sample (the interpolation reads two samples on)
+        livePos = std::min (livePos, newest - 2.0);
+        if (liveXLeft > 0)
+            liveXPos = std::min (liveXPos, newest - 2.0);
+        if (voiced)
+        {
+            const double dNow = newest - livePos;
+            liveDelaySum += dNow;
+            liveDelayMax = std::max (liveDelayMax, dNow);
+            ++liveDelayN;
+            ++liveDelayHist[(size_t) std::clamp ((int) (dNow / sr * 4000.0), 0, kLiveHistBins - 1)];
+        }
+    }
+
+    float liveSample (int ch) const noexcept
+    {
+        const float a = dryAt (ch, livePos);
+        if (liveXLeft <= 0)
+            return a;
+        const float b = dryAt (ch, liveXPos);
+        const float f = 1.0f - (float) liveXLeft / (float) liveXLen;
+        const float w = 0.5f - 0.5f * std::cos ((float) kPi * f);
+        return a + w * (b - a);
+    }
+
+    void liveEndSample() noexcept
+    {
+        if (liveXLeft > 0 && --liveXLeft == 0)
+            livePos = liveXPos;
+    }
+
+    //---------------------------------------------- 1.8 LIVE formant preservation
+    /** The envelope of the newest 25 ms (mono, Hann), order lpcOrder: autocorrelation + Levinson-Durbin, a slight
+        bandwidth widening (0.994^k) so no resonance is too sharp; it applies from the next sample on. */
+    void liveLpcAnalyse (int nc) noexcept
+    {
+        const int W = (int) lpcWin.size();
+        const int p = lpcOrder;
+        auto mono = [this, nc] (int64_t k)
+        {
+            const float s = in[0][(size_t) (k & kMask)];
+            return nc > 1 ? 0.5f * (s + in[1][(size_t) (k & kMask)]) : s;
+        };
+        float prev = mono (nIn - W - 1);
+        for (int i = 0; i < W; ++i)
+        {
+            const float s = mono (nIn - W + i);
+            lpcBuf[(size_t) i] = (s - lpcMu * prev) * lpcWin[(size_t) i];      // pre-emphasized, windowed
+            prev = s;
+        }
+        double r[kLpcMax + 1];
+        for (int lag = 0; lag <= p; ++lag)
+        {
+            double acc = 0.0;
+            for (int i = lag; i < W; ++i)
+                acc += (double) lpcBuf[(size_t) i] * lpcBuf[(size_t) (i - lag)];
+            r[lag] = acc;
+        }
+        LpcFrame& f = lpcFrames[(size_t) ((lpcHead + lpcCount) % kLpcFrames)];
+        f.from = nIn;
+        std::fill (std::begin (f.k), std::end (f.k), 0.0);
+        if (r[0] > 1.0e-10)
+        {
+            r[0] *= 1.0 + lpcFloor;                           // a little white noise: always well conditioned
+            double a[kLpcMax + 1] = { 1.0 }, tmp[kLpcMax + 1];
+            double err = r[0];
+            for (int i = 1; i <= p; ++i)
+            {
+                double acc = r[i];
+                for (int j = 1; j < i; ++j)
+                    acc += a[j] * r[i - j];
+                const double k = -acc / err;
+                if (! (std::abs (k) < 0.9999))
+                    break;                                    // keep the order reached (stable)
+                for (int j = 1; j < i; ++j)
+                    tmp[j] = a[j] + k * a[i - j];
+                for (int j = 1; j < i; ++j)
+                    a[j] = tmp[j];
+                a[i] = k;
+                err *= (1.0 - k * k);
+            }
+            // the bandwidth widening (with lpcBwF0 the poles are widened further by beta * F0), then the
+            // reflection coefficients of the widened polynomial (step-down; all |k| < 1: its roots moved inwards)
+            const double extra = lpcBwF0 > 0.0 && curVoiced && curPeriod > 1.0 ? std::exp (-kPi * lpcBwF0 / curPeriod) : 1.0;
+            double g = 1.0;
+            for (int j = 1; j <= p; ++j)
+            {
+                g *= lpcBw * extra;
+                a[j] *= g;
+            }
+            // temporal smoothing with the previous frame, but not across a change of sound: when the previous
+            // envelope predicts this window clearly worse than the new one (Itakura ratio of the prediction error
+            // energies, both widened), the new envelope is taken as it is
+            double smooth = lpcCount > 0 ? lpcKSmooth : 0.0;
+            if (smooth > 0.0 && lpcKChangeDb > 0.0)
+            {
+                const LpcFrame& prev = lpcFrames[(size_t) ((lpcHead + lpcCount - 1) % kLpcFrames)];
+                double ao[kLpcMax + 1] = { 1.0 };
+                for (int i = 1; i <= p; ++i)                  // step-up of the previous envelope
+                {
+                    for (int m = 1; m < i; ++m)
+                        tmp[m] = ao[m] + prev.k[i] * ao[i - m];
+                    for (int m = 1; m < i; ++m)
+                        ao[m] = tmp[m];
+                    ao[i] = prev.k[i];
+                }
+                auto quad = [&r, p] (const double* c)          // c' R c, R = Toeplitz (r)
+                {
+                    double q = 0.0;
+                    for (int i = 0; i <= p; ++i)
+                    {
+                        double acc = r[0] * c[i];
+                        for (int j = 0; j < i; ++j)
+                            acc += 2.0 * r[i - j] * c[j];
+                        q += c[i] * acc;
+                    }
+                    return q;
+                };
+                const double eNew = quad (a), eOld = quad (ao);
+                const double ratioDb = eNew > 0.0 && eOld > 0.0 ? 10.0 * std::log10 (eOld / eNew) : 100.0;
+                smooth *= std::clamp ((lpcKChangeDb - ratioDb) / (0.5 * lpcKChangeDb), 0.0, 1.0);
+            }
+            for (int i = p; i >= 1; --i)
+            {
+                const double k = std::clamp (a[i], -0.9999, 0.9999);
+                f.k[i] = k;
+                if (smooth > 0.0)
+                    f.k[i] = smooth * lpcFrames[(size_t) ((lpcHead + lpcCount - 1) % kLpcFrames)].k[i]
+                           + (1.0 - smooth) * k;
+                const double d = 1.0 - k * k;
+                for (int j = 1; j < i; ++j)
+                    tmp[j] = (a[j] - k * a[i - j]) / d;
+                for (int j = 1; j < i; ++j)
+                    a[j] = tmp[j];
+            }
+        }
+        if (lpcCount < kLpcFrames)
+            ++lpcCount;
+        else
+            lpcHead = (lpcHead + 1) % kLpcFrames;
+    }
+
+    /** Reading the residual faster than it was written (transposing up) folds its top band back down, and unlike the
+        voice the residual is as strong up there as anywhere: an 8th-order Butterworth low-pass keeps the band that
+        would fold below ~11 kHz out of it (transpose above ~+4 st, 2 st of correction headroom). */
+    void liveUpdateResidualLowpass (bool resetStates) noexcept
+    {
+        lpcResLpTranspose = params.transpose;
+        const double rUp = std::pow (2.0, (std::max (0.0, (double) params.transpose) + 2.0) / 12.0);
+        const double fc = lpcResLpHz > 0.0 ? lpcResLpHz : (rUp > 1.4 ? 0.45 * sr / rUp : 0.0);
+        const int stages = fc > 0.0 && fc < 0.45 * sr ? (lpcResLpOrder >= 8 ? 4 : 2) : 0;
+        static constexpr double q4[] = { 0.5412, 1.3066 }, q8[] = { 0.5098, 0.6013, 0.9000, 2.5629 };
+        for (auto& chain : lpcResLp)
+            for (int k = 0; k < stages; ++k)
+            {
+                chain[k].setLowpass (sr, fc, stages == 4 ? q8[k] : q4[k]);
+                if (resetStates || k >= lpcResLpN)
+                    chain[k].reset();
+            }
+        lpcResLpN = stages;
+    }
+
+    /** The plain read moves the formants with the pitch (by the transpose); this path keeps them in place. It is used
+        when the formant wanted (params.formant, st: 0 = kept, = transpose with "formant follows transpose") is
+        nearer to "kept" than to "moved with the pitch", i.e. while transposing with the formant kept. */
+    bool liveFormantWanted() const noexcept
+    {
+        const float moved = std::abs (params.formant - params.transpose), kept = std::abs (params.formant);
+        return liveFormantEnabled && moved >= 0.5f && kept < moved;
+    }
+
+    /** The direct-form coefficients for the content block starting at `blockStart`: the reflection coefficients of
+        the frame before and of the frame in force there, blended by how far into that frame the block is (so the
+        envelope glides instead of jumping every analysis), stepped up. A function of the content position only:
+        the synthesis of some content uses exactly the coefficients its whitening used. */
+    void lpcCoefFor (int64_t blockStart, double* out) const noexcept
+    {
+        int j = 0;
+        for (int i = lpcCount - 1; i > 0; --i)
+            if (lpcFrames[(size_t) ((lpcHead + i) % kLpcFrames)].from <= blockStart) { j = i; break; }
+        const LpcFrame& cur = lpcFrames[(size_t) ((lpcHead + j) % kLpcFrames)];
+        const int p = lpcCount > 0 ? lpcOrder : 0;
+        double k[kLpcMax + 1];
+        if (lpcInterp && j > 0)
+        {
+            const LpcFrame& prev = lpcFrames[(size_t) ((lpcHead + j - 1) % kLpcFrames)];
+            const double len = (double) std::max<int64_t> (1, cur.from - prev.from);
+            const double w = std::clamp ((double) (blockStart - cur.from) / len, 0.0, 1.0);
+            for (int m = 1; m <= p; ++m)
+                k[m] = prev.k[m] + w * (cur.k[m] - prev.k[m]);
+        }
+        else
+            for (int m = 1; m <= p; ++m)
+                k[m] = cur.k[m];
+        out[0] = 1.0;
+        double tmp[kLpcMax + 1];
+        for (int i = 1; i <= p; ++i)                          // step-up
+        {
+            for (int m = 1; m < i; ++m)
+                tmp[m] = out[m] + k[i] * out[i - m];
+            for (int m = 1; m < i; ++m)
+                out[m] = tmp[m];
+            out[i] = k[i];
+        }
+        for (int i = p + 1; i <= kLpcMax; ++i)
+            out[i] = 0.0;
+    }
+
+    /** The newest input sample whitened by the envelope in force now (all channels). */
+    void liveResidual (int nc) noexcept
+    {
+        const int64_t n = nIn;                                // the sample just stored (before ++nIn)
+        const int64_t block = n - (n % kLpcBlock);
+        if (block != lpcWBlock)
+        {
+            lpcCoefFor (block, lpcWCoef);
+            lpcWBlock = block;
+        }
+        const int p = lpcCount > 0 ? lpcOrder : 0;
+        constexpr int m = kLpcRing - 1;
+        for (int ch = 0; ch < nc; ++ch)
+        {
+            const auto& b = in[(size_t) ch];
+            const float xp = b[(size_t) (n & kMask)] - lpcMu * b[(size_t) ((n - 1) & kMask)];
+            float* const h = lpcXp[ch];
+            h[lpcXpPos] = xp;
+            double e = xp;
+            for (int k = 1; k <= p; ++k)
+                e += lpcWCoef[k] * h[(lpcXpPos - k) & m];
+            float v = (float) e;
+            for (int k = 0; k < lpcResLpN; ++k)
+                v = lpcResLp[ch][k].process (v);
+            res[(size_t) ch][(size_t) (n & kMask)] = v;
+        }
+        lpcXpPos = (lpcXpPos + 1) & m;
+    }
+
+    float liveResidualSample (int ch) const noexcept
+    {
+        auto at = [this, ch] (double pos)
+        {
+            const double fl = std::floor (pos);
+            const auto i0 = (int64_t) fl;
+            const float fr = (float) (pos - fl);
+            const auto& b = res[(size_t) ch];
+            return hermite (b[(size_t) ((i0 - 1) & kMask)], b[(size_t) (i0 & kMask)],
+                            b[(size_t) ((i0 + 1) & kMask)], b[(size_t) ((i0 + 2) & kMask)], fr);
+        };
+        const float a = at (livePos);
+        if (liveXLeft <= 0)
+            return a;
+        const float b = at (liveXPos);
+        const float f = 1.0f - (float) liveXLeft / (float) liveXLen;
+        const float w = 0.5f - 0.5f * std::cos ((float) kPi * f);
+        return a + w * (b - a);
+    }
+
+    /** The envelope of the content being played (the coefficients of the read head's content block) put back on
+        the shifted residual: all-pole filter, one state per channel. */
+    float liveSynth (int ch, float e) noexcept
+    {
+        double y = e;
+        const int p = lpcCount > 0 ? lpcOrder : 0;
+        for (int k = 1; k <= p; ++k)
+            y -= lpcSCoef[k] * lpcY[ch][(lpcYPos - k) & (kLpcRing - 1)];
+        if (! std::isfinite (y) || std::abs (y) > 1.0e4)
+            y = 0.0;                                          // never let the filter run away
+        return (float) y;
+    }
+
     //------------------------------------------------------------------ state
     double sr = 44100.0;
     int decim = 4, hop = 128, latency = 882;
     double rtLatencyMs = 0.0;           // setRealtimeLatencyMs(): 0 = the vocal range's REALTIME latency
     int64_t planInput = 0;              // nIn when the current plan was made (placeGrains)
+    // 1.7 LIVE prototype (setLiveMode): read heads on the input, crossfade between them at a jump
+    bool liveMode = false;
+    double liveLatencyMs = 1.0;
+    bool liveInit = false;
+    double livePos = 0.0, liveXPos = 0.0;      // input positions of the read head and, while crossfading, the next one
+    int liveXLeft = 0, liveXLen = 1;           // crossfade samples left (0 = none) and its length
+    double liveRatio = 1.0;                    // read speed (output pitch / input pitch), smoothed
+    double liveSmoothS = 0.0002;               // its smoothing time constant (experiments: setLiveSmoothing; MEASURED
+                                               // hard tune off the note: 2 ms 4.2 ct, 0.5 ms 2.6 ct, 0.1 ms 2.2 ct)
+    double liveSmoothCoef = 0.1;               // 1 - exp (-1 / (liveSmoothS * sr)), set in prepare()
+    double liveTarget = 1.0;                   // the target speed, recomputed when its inputs change (liveAdvance)
+    bool liveTargetVoiced = false, liveSeenVoiced = false;
+    int64_t liveSeenRecs = -1, liveSeenMarks = -1;
+    int64_t markVersion = 0;                   // changes whenever a mark is added or moved
+    int64_t recVersion = 0;                    // changes whenever a record is written
+    double livePredict = 0.75;                 // linear prediction of the pitch from the last 2 spacings (periods;
+                                               // MEASURED hard tune off the note: 0 2.3 ct, 0.5 1.2 ct, 1 1.4 ct)
+    double liveDelaySum = 0.0, liveDelayMax = 0.0;   // tests: the real delay (samples) of the read head
+    int64_t liveDelayN = 0;
+    static constexpr int kLiveHistBins = 256;        // tests: delay histogram, 0.25 ms bins (up to 64 ms)
+    std::array<int64_t, kLiveHistBins> liveDelayHist {};
+    int64_t liveJumps = 0;                     // jumps so far (tests)
     bool realtime = true;
     double unvoicedHop = 176.0;
     Params params;

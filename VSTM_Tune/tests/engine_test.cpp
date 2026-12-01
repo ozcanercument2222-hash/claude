@@ -2020,6 +2020,71 @@ int main()
         check (hqNoFresh == hqOn, "REALTIME fresh analysis: HQ output unchanged (bit for bit)");
     }
 
+    std::printf ("\n1.8 LIVE formant preservation (engine option, off by default)\n");
+    {
+        const double sr = 44100.0;
+        const double f0 = 196.0, tr = 4.0, fOut = f0 * std::pow (2.0, tr / 12.0);
+        const auto x = makeVoice (sr, 2.4, [f0] (double) { return f0; });
+        // transpose `tr` for the first `split` seconds, then `after` (correction off)
+        auto render = [&] (bool formant, float first, float after, double split)
+        {
+            TuneEngine e;
+            e.setLiveMode (true, 1.0);
+            e.setLiveFormantPreserve (formant);
+            auto p = baseParams();
+            p.amount = 0.0f;
+            p.transpose = first;
+            e.setParams (p);
+            e.prepare (sr, true);
+            std::vector<float> y = x;
+            const size_t cut = (size_t) (split * sr);
+            for (size_t pos = 0; pos < y.size(); pos += 256)
+            {
+                if (pos >= cut && p.transpose != after)
+                {
+                    p.transpose = after;
+                    e.setParams (p);
+                }
+                const int n = (int) std::min ((size_t) 256, y.size() - pos);
+                float* chans[2] = { y.data() + pos, nullptr };
+                e.process (chans, 1, n);
+            }
+            return y;
+        };
+        check (render (false, 0.0f, 0.0f, 9.0) == render (true, 0.0f, 0.0f, 9.0),
+               "LIVE formant path on, no transpose: output bit-identical to the plain read");
+
+        const auto plain = render (false, (float) tr, (float) tr, 9.0), kept = render (true, (float) tr, (float) tr, 9.0);
+        bool finite = true;
+        for (float v : kept) finite = finite && std::isfinite (v) && std::abs (v) < 4.0f;
+        const int start = (int) (1.2 * sr), len = 4096;
+        auto centroid = [&] (const std::vector<float>& y, double f)
+        {
+            double num = 0.0, den = 0.0;
+            for (int k = 1; k * f < 4000.0; ++k)
+            {
+                const double a = peakNear (y, sr, start, len, k * f);
+                num += k * f * a * a;
+                den += a * a;
+            }
+            return num / std::max (den, 1.0e-20);
+        };
+        const double cDry = centroid (x, f0), cPlain = centroid (plain, fOut), cKept = centroid (kept, fOut);
+        const double shiftPlain = std::log2 (cPlain / cDry), shiftKept = std::log2 (cKept / cDry);
+        const double levelDiff = rmsDb (kept, start, len) - rmsDb (plain, start, len);
+        const double pitchCt = cents (measureHz (kept, sr, start, len, fOut), fOut);
+        check (finite && std::abs (shiftKept) < 0.5 * std::abs (shiftPlain) && std::abs (levelDiff) < 2.0 && std::abs (pitchCt) < 10.0,
+               "LIVE transpose +4 with the formant kept: spectral centroid moved " + std::to_string (shiftKept * 1200.0)
+                   + " ct (plain read " + std::to_string (shiftPlain * 1200.0) + " ct), level " + std::to_string (levelDiff)
+                   + " dB vs plain, pitch " + std::to_string (pitchCt) + " ct, all samples finite");
+
+        // transpose back to 0 at 1.0 s: the path fades out (10 + 10 ms) and the output is the plain read again
+        const auto offAfter = render (false, (float) tr, 0.0f, 1.0), onAfter = render (true, (float) tr, 0.0f, 1.0);
+        const size_t from = (size_t) (1.3 * sr);
+        check (std::equal (offAfter.begin() + (std::ptrdiff_t) from, offAfter.end(), onAfter.begin() + (std::ptrdiff_t) from),
+               "LIVE formant path: after the transpose returns to 0 the output is the plain read again (bit for bit)");
+    }
+
     std::printf ("\n%s (%d failure%s)\n", failures == 0 ? "ALL PASSED" : "FAILED", failures, failures == 1 ? "" : "s");
     return failures == 0 ? 0 : 1;
 }
