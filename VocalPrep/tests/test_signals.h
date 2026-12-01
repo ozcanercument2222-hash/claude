@@ -66,14 +66,43 @@ inline Sig voice (double sr, const Sig& env, float levelDb)
     return v;
 }
 
+/** Gaussian noise that is the same on every platform. std::mt19937's raw output is specified by
+    the C++ standard, std::normal_distribution's algorithm is not: libstdc++, libc++ and MSVC give
+    different numbers from the same seed, so the test material, and every number measured on it,
+    would differ between Linux, macOS and Windows. Box-Muller on the raw 32-bit output. */
+class Gauss
+{
+public:
+    explicit Gauss (unsigned seed) : rng (seed) {}
+
+    float operator()()
+    {
+        if (haveSpare)
+        {
+            haveSpare = false;
+            return spare;
+        }
+        const double u1 = ((double) (rng() & 0xffffffffu) + 0.5) / 4294967296.0;
+        const double u2 = ((double) (rng() & 0xffffffffu) + 0.5) / 4294967296.0;
+        const double r = std::sqrt (-2.0 * std::log (u1)), a = 2.0 * kPi * u2;
+        spare = (float) (r * std::sin (a));
+        haveSpare = true;
+        return (float) (r * std::cos (a));
+    }
+
+private:
+    std::mt19937 rng;
+    float spare = 0.0f;
+    bool haveSpare = false;
+};
+
 inline Sig noise (size_t n, float levelDb, unsigned seed)
 {
-    std::mt19937 rng (seed);
-    std::normal_distribution<float> d (0.0f, 1.0f);
+    Gauss d (seed);
     Sig s (n);
     const float g = std::pow (10.0f, levelDb / 20.0f);
     for (auto& x : s)
-        x = d (rng) * g;
+        x = d() * g;
     return s;
 }
 
@@ -148,19 +177,18 @@ inline Sig breaths (double sr, size_t n, float levelDb, double on = 1.6, double 
 }
 
 /** A beat: kick (decaying 55 Hz), snare / hats (noise bursts), bass and a pad chord. */
-inline Sig beat (double sr, size_t n, float levelDb)
+inline Sig beat (double sr, size_t n, float levelDb, unsigned seed = 3)
 {
     Sig s (n);
-    std::mt19937 rng (3);
-    std::normal_distribution<float> d (0.0f, 1.0f);
+    Gauss d (seed);
     const double bpm = 92.0, beatLen = 60.0 / bpm;
     for (size_t i = 0; i < n; ++i)
     {
         const double t = (double) i / sr, tb = std::fmod (t, beatLen), t8 = std::fmod (t, beatLen / 2);
         const int beatNo = (int) (t / beatLen);
         double x = std::sin (2 * kPi * 55.0 * tb * (1.0 + 2.0 * std::exp (-tb * 30))) * std::exp (-tb * 9.0);          // kick
-        if (beatNo % 2 == 1) x += 0.5 * d (rng) * std::exp (-tb * 25.0);                                               // snare
-        x += 0.12 * d (rng) * std::exp (-t8 * 60.0);                                                                   // hats
+        if (beatNo % 2 == 1) x += 0.5 * d() * std::exp (-tb * 25.0);                                               // snare
+        x += 0.12 * d() * std::exp (-t8 * 60.0);                                                                   // hats
         const double root = (beatNo / 4) % 2 == 0 ? 110.0 : 98.0;
         x += 0.25 * std::sin (2 * kPi * root * t) + 0.08 * (std::sin (2 * kPi * root * 2.0 * t) + std::sin (2 * kPi * root * 2.52 * t) + std::sin (2 * kPi * root * 3.0 * t));
         s[i] = (float) x;

@@ -175,7 +175,10 @@ int main()
                 const double lsdIn = lsdDb (in, 0, m.clean, m.singing, from), lsdOut = lsdDb (out, lag, m.clean, m.singing, from);
                 std::printf ("  %s de-noise 100%%: noise in gaps -%.1f dB, singing level %+.2f dB, SDR %.1f -> %.1f dB, spectral distance %.2f -> %.2f dB\n",
                              mode, red, lvl, sdrIn, sdrOut, lsdIn, lsdOut);
-                check (red > (zlMode ? 12.0 : 18.0) && std::abs (lvl) < 1.5 && lsdOut < (zlMode ? 3.5 : 2.0), std::string (mode) + " de-noise removes the noise between phrases and keeps the singing");
+                // MEASURED over 20 noise realisations (build-engine/denoise_seeds.cpp): quality mean 18.0 -
+                // 18.2 dB, sd <= 1.2, min 15.8; zero latency mean 19.9 - 20.1 dB, sd <= 1.4, min 17.2. The
+                // limits sit about 3 sd under the mean: they catch a real regression, not one noise draw.
+                check (red > 15.0 && std::abs (lvl) < 1.5 && lsdOut < (zlMode ? 3.5 : 2.0), std::string (mode) + " de-noise removes the noise between phrases and keeps the singing");
             }
 
             // ---- de-reverb: voice in a room (T60 0.7 s, tail 6 dB under the voice)
@@ -241,8 +244,8 @@ int main()
 
             // ---- de-bleed in the ways it is really used: switched on while the song plays, the song
             // starting anywhere in the filter's block grid, staging learning at the same time, a loud
-            // leak, bleed with nobody singing. (Before the block-level learning decision, switching on
-            // after 2 s at 48 kHz left only ~2 - 15 dB per gap; MEASURED.)
+            // leak, bleed with nobody singing. (Before the fixes, switching on after 2 s at 48 kHz left
+            // only ~2 - 15 dB per gap; MEASURED.)
             if (! zlMode)
             {
                 const Sig b = beat (sr, m.clean.size(), -14.0f);
@@ -310,11 +313,13 @@ int main()
                     bleedOnly = energyDb (bl, 0, [] (size_t) { return true; }, from) - energyDb (o, lag, [] (size_t) { return true; }, from);
                 }
                 std::printf ("  de-bleed as used: bleed between phrases removed (dB):%s; bleed alone: %.1f dB\n", detail.c_str(), bleedOnly);
-                check (worst > 12.0 && bleedOnly > 25.0, "de-bleed switched on mid-song, at any block position, with staging learning: "
-                                                         "at least 12 dB of the bleed removed (worst " + std::to_string (worst) + " dB), bleed alone > 25 dB");
+                // MEASURED over 8 beat realisations (build-engine/debleed_seeds.cpp): these cases 24.9 - 31 dB,
+                // bleed alone 35 - 41 dB; before the 11 ms filter blocks they could fall to 9 - 15 dB
+                check (worst > 18.0 && bleedOnly > 25.0, "de-bleed switched on mid-song, at any block position, with staging learning: "
+                                                         "at least 18 dB of the bleed removed (worst " + std::to_string (worst) + " dB), bleed alone > 25 dB");
                 // the hardest case (a leak only 10 dB under the voice leaves few clean blocks to learn
-                // from): a known weak spot, guarded against collapsing
-                check (loudRed > 8.0, "de-bleed with a loud leak (10 dB under the voice): at least 8 dB removed (" + std::to_string (loudRed) + " dB)");
+                // from): a known weak spot (7.5 - 20 dB over the 8 beats), guarded against collapsing
+                check (loudRed > 6.0, "de-bleed with a loud leak (10 dB under the voice): at least 6 dB removed (" + std::to_string (loudRed) + " dB)");
             }
         }
 

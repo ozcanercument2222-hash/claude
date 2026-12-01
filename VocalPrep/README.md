@@ -109,17 +109,17 @@ the beat). They are not listening results.
 
 | Stage at 100 % | Removed | Singing level |
 |---|---|---|
-| De-noise | noise between phrases -18.5 to -20.6 dB | -0.03 to -0.11 dB |
+| De-noise | noise between phrases -18 dB on average (-16 to -20 over 20 noise draws) | -0.03 to -0.11 dB |
 | De-reverb | room tail -18.7 to -19.8 dB | -0.2 to -0.35 dB |
 | De-breath | breaths -29.8 to -30.0 dB | -0.13 to -0.19 dB |
-| De-bleed (SC) | bleed between phrases -25.6 to -35.9 dB | 0.00 to -0.01 dB |
+| De-bleed (SC) | bleed between phrases -27.8 to -33 dB | 0.00 to -0.01 dB |
 
 - **De-bleed as it is really used** (switched on while the song plays, the song starting anywhere
-  in the filter's block grid, staging learning at the same time): at least 15 dB, typically
-  23 - 30 dB of the bleed removed. A leak only 10 dB under the voice is the weak spot: 11 - 23 dB.
+  in the filter's block grid, staging learning at the same time), over 8 different beats: 25 - 31 dB
+  of the bleed removed. A leak only 10 dB under the voice is the weak spot: 7.5 - 20 dB.
 - **Vocal staging**: singing at -31 dB RMS comes out at -17.9 dB RMS (target -18).
-- **CPU** (everything on, stereo vocal + stereo sidechain, one core of the test machine): 2.2 %
-  at 48 kHz, 2.9 % in zero latency, 4.3 % / 6.4 % at 96 kHz.
+- **CPU** (everything on, stereo vocal + stereo sidechain, one core of the test machine): 1.9 %
+  at 48 kHz, 2.5 % in zero latency, 4.4 % / 6.6 % at 96 kHz.
 - **pluginval** (Linux, strictness 10, 44.1 / 48 / 96 kHz, blocks 64 - 1024, fuzzing): passed.
 
 ## Not verified yet
@@ -128,7 +128,6 @@ the beat). They are not listening results.
   Windows, resizing in the host's window).
 - No listening test yet: every number above is MEASURED on synthetic material, not judged by ear.
   Real vocals (strong reverb, loud bleed, very breathy singers) still need a listening check.
-- De-bleed models a bleed path up to the filter length (1024 samples: 21 - 23 ms at 44.1 / 48 kHz,
-  about 11 ms at higher rates); bleed through a longer room path, or a path that keeps changing
-  (a singer moving a lot), is only partly removed.
+- De-bleed models a bleed path up to the filter length (about 11 ms at every rate); bleed through
+  a longer room path, or a path that keeps changing (a singer moving a lot), is only partly removed.
 - macOS (AU) is not built or tested.

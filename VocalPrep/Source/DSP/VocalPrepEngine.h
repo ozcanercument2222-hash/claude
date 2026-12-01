@@ -89,7 +89,11 @@ public:
         N = frameSizeFor (sr);
         H = N / 4;
         K = N / 2 + 1;
-        L = sr <= 50000.0 ? N : N / 2;           // bleed path: ~23 ms (44.1 / 48 kHz), ~11 ms above
+        // bleed path ~11 ms at every rate (a headphone leak is a few ms plus early reflections).
+        // MEASURED: the 23 ms block used at 44.1 / 48 kHz before updated half as often and, with some
+        // beats and block positions, never converged (9 - 15 dB instead of 25 - 30); 11 ms blocks are
+        // robust across beats and positions, and cheaper.
+        L = N / 2;
         Z = N / 4;                               // zero-latency FIR: ~6 ms (N / 2 MEASURED: barely better, twice the work)
         fft.prepare (N);
         aecFft.prepare (2 * L);
