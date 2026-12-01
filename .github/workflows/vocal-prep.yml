@@ -1,0 +1,126 @@
+# Vocal Prep - otomatik derleme
+#
+# VocalPrep/ altindaki her degisiklikte (veya Actions sayfasindan elle "Run workflow" ile)
+# Windows ve Linux'ta plugin derlenir, testler calistirilir ve derlenmis dosyalar
+# indirilebilir paket olarak yuklenir:
+#
+#   GitHub -> Actions -> "Vocal Prep derle" -> en ustteki calisma -> sayfanin altindaki "Artifacts"
+#
+#     Vocal-Prep-Windows : Vocal Prep.vst3 + Vocal Prep.exe (Standalone); Windows 10 / 11, 64 bit
+#     Vocal-Prep-Linux   : Vocal Prep.vst3 + Vocal_Prep_Standalone
+name: Vocal Prep derle
+
+on:
+  push:
+    paths:
+      - 'VocalPrep/**'
+      - '.github/workflows/vocal-prep.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: vocal-prep-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest }
+          - { name: Linux,   os: ubuntu-22.04 }
+
+    defaults:
+      run:
+        working-directory: VocalPrep
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux bagimliliklari
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libx11-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxext-dev libfreetype6-dev libfontconfig1-dev libgl1-mesa-dev xvfb
+
+      - name: Yapilandir
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DVP_BUILD_TESTS=ON
+
+      - name: Derle
+        run: cmake --build build --config Release --parallel 4
+
+      # Once paketle ve yukle: testlerden biri takilsa bile derlenmis dosyalar indirilebilir olsun
+      - name: Paketle
+        shell: bash
+        run: |
+          R=build/VocalPrep_artefacts/Release
+          P=paket/Vocal-Prep-$RUNNER_OS
+          mkdir -p "$P"
+          cp -R "$R/VST3/Vocal Prep.vst3" "$P/"
+          cp Resources/fonts/OFL-Inter.txt "$P/"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cp "$R/Standalone/Vocal Prep.exe" "$P/"
+            printf '%s\r\n' \
+              "Vocal Prep 0.1.0 - Windows 10 / 11 (64 bit)" "" \
+              "KURULUM" \
+              "  1) 'Vocal Prep.vst3' klasorunu oldugu gibi su klasorun icine kopyala:" \
+              "       C:\\Program Files\\Common Files\\VST3" \
+              "  2) DAW'i yeniden baslat ve plugin taramasi yap." \
+              "" \
+              "DE-BLEED ICIN (SC)" \
+              "  Beat'in kanalini DAW'da Vocal Prep'in sidechain girisine gonder ve SC'yi ac." \
+              "" \
+              "Vocal Prep.exe: DAW olmadan calisan surum (Standalone)." \
+              "Visual C++ Redistributable gerekmez (C++ calisma zamani gomulu)." \
+              "" \
+              "Windows 'bilinmeyen yayinci' uyarisi verirse: Ek bilgi -> Yine de calistir." \
+              "(Dosyalar imzalanmamistir.)" > "$P/KURULUM.txt"
+          else
+            cp "$R/Standalone/Vocal Prep" "$P/Vocal_Prep_Standalone"
+            printf '%s\n' \
+              "Vocal Prep 0.1.0 - Linux (x86_64)" "" \
+              "KURULUM" \
+              "  'Vocal Prep.vst3' klasorunu ~/.vst3/ icine kopyala, DAW'da plugin taramasi yap." \
+              "  Vocal_Prep_Standalone: chmod +x Vocal_Prep_Standalone && ./Vocal_Prep_Standalone" > "$P/KURULUM.txt"
+          fi
+
+      - name: Yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vocal-Prep-${{ runner.os }}
+          path: VocalPrep/paket/
+          if-no-files-found: error
+
+      - name: Ses motoru testi
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then build/Release/VocalPrep_EngineTests.exe; else build/VocalPrep_EngineTests; fi
+
+      - name: Plugin testi (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a build/VocalPrep_Tests_artefacts/Release/VocalPrep_Tests goruntuler \
+            --vst3 "build/VocalPrep_artefacts/Release/VST3/Vocal Prep.vst3"
+
+      - name: Plugin testi (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        timeout-minutes: 10
+        run: |
+          build/VocalPrep_Tests_artefacts/Release/VocalPrep_Tests goruntuler \
+            --vst3 "build/VocalPrep_artefacts/Release/VST3/Vocal Prep.vst3"
+
+      - name: Ekran goruntuleri
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vocal-prep-arayuz-${{ runner.os }}
+          path: VocalPrep/goruntuler/
+          if-no-files-found: ignore
