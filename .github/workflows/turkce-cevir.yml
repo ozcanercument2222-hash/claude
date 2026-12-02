@@ -11,6 +11,16 @@ on:
       - 'TurkceCevir/**'
       - '.github/workflows/turkce-cevir.yml'
   workflow_dispatch:
+    inputs:
+      macos_image:
+        description: "macOS makinesi (biri 15 dk icinde baslamazsa digerini dene)"
+        required: false
+        default: macos-26
+        type: choice
+        options:
+          - macos-26
+          - macos-15
+          - macos-latest
 
 concurrency:
   group: turkce-cevir-${{ github.ref }}
@@ -21,7 +31,7 @@ permissions:
 
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: ${{ inputs.macos_image || 'macos-26' }}
     timeout-minutes: 60
     defaults:
       run:
