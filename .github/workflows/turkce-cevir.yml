@@ -23,7 +23,8 @@ on:
           - macos-latest
 
 concurrency:
-  group: turkce-cevir-${{ github.ref }}
+  # one run per macOS image: when GitHub has no machine of one kind, another kind can run meanwhile
+  group: turkce-cevir-${{ github.ref }}-${{ inputs.macos_image || 'macos-26' }}
   cancel-in-progress: true
 
 permissions:
