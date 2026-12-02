@@ -37,10 +37,10 @@ final class PixelReader {
         return RGB(r: Double(pixels[i]) / 255, g: Double(pixels[i + 1]) / 255, b: Double(pixels[i + 2]) / 255)
     }
 
-    /// The background around a box (the median of a ring just outside it) and the text colour
-    /// inside it (the pixels that differ most from that background). A text colour too close to
-    /// the background is replaced by black or white.
-    func colors(around box: CGRect) -> (background: RGB, text: RGB) {
+    /// The background around a box (the median of a ring just outside it), the text colour inside
+    /// it (the pixels that differ most from that background; one too close to the background is
+    /// replaced by black or white), and the share of the box covered by ink (bold text has more).
+    func colors(around box: CGRect) -> (background: RGB, text: RGB, ink: Double) {
         let ring = box.insetBy(dx: -3, dy: -3)
         let x0 = Int(ring.minX.rounded(.down)), x1 = Int(ring.maxX.rounded(.up))
         let y0 = Int(ring.minY.rounded(.down)), y1 = Int(ring.maxY.rounded(.up))
@@ -75,10 +75,12 @@ final class PixelReader {
         }
         let n = Double(max(1, strongest.count))
         text = RGB(r: text.r / n, g: text.g / n, b: text.b / n)
+        let inkCount = inside.filter { Self.distance($0.color, text) < Self.distance($0.color, background) }.count
+        let ink = Double(inkCount) / Double(max(1, inside.count))
         if Self.contrast(text, background) < 2.2 {
             text = Self.luminance(background) > 0.45 ? RGB(r: 0.08, g: 0.08, b: 0.09) : RGB(r: 1, g: 1, b: 1)
         }
-        return (background: background, text: text)
+        return (background: background, text: text, ink: ink)
     }
 
     static func median(_ colors: [RGB]) -> RGB {
@@ -117,11 +119,35 @@ enum TextFitter {
         let paragraph: NSParagraphStyle
     }
 
+    /// The original text's font size. Screens are mostly set in the system font, so a line's width
+    /// against the same text's width in that font gives its size; the line's height keeps the
+    /// guess within reason (another font, an OCR slip). A line box is about one font size tall.
+    static func originalFontSize(_ block: TextBlock) -> CGFloat {
+        let plain = NSMutableParagraphStyle()
+        var sizes: [CGFloat] = []
+        for line in block.lines {
+            let width = measure(line.text, size: 100, weight: .regular, paragraph: plain, width: .greatestFiniteMagnitude).width
+            guard width > 0 else { continue }
+            let byWidth = line.box.width / width * 100
+            sizes.append(min(max(byWidth, line.box.height * 0.75), line.box.height * 1.3))
+        }
+        guard !sizes.isEmpty else { return block.lineHeight }
+        sizes.sort()
+        return sizes[sizes.count / 2]
+    }
+
+    /// A translation in capitals when the original was all capitals (Turkish casing: i -> İ).
+    static func matchCase(original: String, translation: String) -> String {
+        let letters = original.unicodeScalars.filter { CharacterSet.letters.contains($0) }
+        guard letters.count >= 3, !letters.contains(where: { CharacterSet.lowercaseLetters.contains($0) }) else { return translation }
+        return translation.uppercased(with: Locale(identifier: "tr_TR"))
+    }
+
     static func layout(_ text: String, block: TextBlock, emphasis: Bool, imageWidth: CGFloat) -> Layout {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = block.centered ? .center : .natural
         paragraph.lineBreakMode = .byWordWrapping
-        let start = max(7, block.lineHeight * 0.82)
+        let start = max(7, originalFontSize(block))
         let minimum = max(7, start * 0.62)
         let weight: UIFont.Weight = emphasis ? .semibold : .regular
         var box = block.box
@@ -179,13 +205,20 @@ enum OverlayRenderer {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
+        let fallback = (background: PixelReader.RGB(r: 1, g: 1, b: 1), text: PixelReader.RGB(r: 0, g: 0, b: 0), ink: 0.0)
+        let translated = blocks.compactMap { block -> (block: TextBlock, text: String, colors: (background: PixelReader.RGB, text: PixelReader.RGB, ink: Double))? in
+            guard let text = translations[block.id]?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+            return (block, TextFitter.matchCase(original: block.text, translation: text), reader?.colors(around: block.box) ?? fallback)
+        }
+        let inks = translated.map { $0.colors.ink }.sorted()
+        let typicalInk = inks.isEmpty ? 0 : inks[inks.count / 2]
         return UIGraphicsImageRenderer(size: size, format: format).image { _ in
             UIImage(cgImage: cg).draw(in: CGRect(origin: .zero, size: size))
-            for block in blocks {
-                guard let text = translations[block.id]?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { continue }
-                let colors = reader?.colors(around: block.box)
-                    ?? (background: PixelReader.RGB(r: 1, g: 1, b: 1), text: PixelReader.RGB(r: 0, g: 0, b: 0))
-                let layout = TextFitter.layout(text, block: block, emphasis: block.lineHeight > typical * 1.45, imageWidth: size.width)
+            for entry in translated {
+                let block = entry.block, text = entry.text, colors = entry.colors
+                let letters = block.text.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count
+                let bold = (letters >= 3 && typicalInk > 0 && colors.ink > typicalInk * 1.3) || block.lineHeight > typical * 1.45
+                let layout = TextFitter.layout(text, block: block, emphasis: bold, imageWidth: size.width)
                 let pad = max(2, block.lineHeight * 0.14)
                 colors.background.uiColor.setFill()
                 UIBezierPath(roundedRect: layout.cover.insetBy(dx: -pad, dy: -pad * 0.7), cornerRadius: pad).fill()

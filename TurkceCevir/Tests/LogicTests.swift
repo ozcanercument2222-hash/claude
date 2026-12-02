@@ -141,6 +141,19 @@ final class PictureTests: XCTestCase {
         XCTAssertLessThan(layout.font.pointSize, 40 * 0.82 + 0.01)
     }
 
+    func testOriginalFontSizeFromTheLineWidth() {
+        let width = TextFitter.measure("Sounds", size: 51, weight: .regular, paragraph: NSParagraphStyle(), width: .greatestFiniteMagnitude).width
+        let box = CGRect(x: 60, y: 100, width: width, height: 47)
+        let block = TextBlock(id: 0, lines: [TextLine(text: "Sounds", box: box)], box: box, text: "Sounds", centered: false)
+        XCTAssertEqual(TextFitter.originalFontSize(block), 51, accuracy: 1.5)
+    }
+
+    func testCapitalsAreKept() {
+        XCTAssertEqual(TextFitter.matchCase(original: "NOTIFICATIONS", translation: "Bildirimler"), "BİLDİRİMLER")
+        XCTAssertEqual(TextFitter.matchCase(original: "Notifications", translation: "Bildirimler"), "Bildirimler")
+        XCTAssertEqual(TextFitter.matchCase(original: "OK", translation: "Tamam"), "Tamam")
+    }
+
     func testRendererPaintsTheTranslation() throws {
         let image = picture(background: .white, text: .black)
         let box = CGRect(x: 60, y: 80, width: 470, height: 56)
