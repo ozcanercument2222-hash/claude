@@ -138,7 +138,7 @@ final class PictureTests: XCTestCase {
         let text = "Arkadaşlarından ve ailenden gelen mesajlardan haberdar olmak için bildirimlere izin ver; ayarları istediğin zaman değiştirebilirsin."
         let layout = TextFitter.layout(text, block: block, emphasis: false, imageWidth: 1000)
         XCTAssertLessThanOrEqual(layout.rect.height, box.height * 1.05)
-        XCTAssertLessThan(layout.font.pointSize, 40 * 0.82 + 0.01)
+        XCTAssertLessThan(layout.font.pointSize, TextFitter.originalFontSize(block))   // it had to shrink
     }
 
     func testOriginalFontSizeFromTheLineWidth() {

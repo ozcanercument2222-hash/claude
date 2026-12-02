@@ -37,10 +37,10 @@ final class PixelReader {
         return RGB(r: Double(pixels[i]) / 255, g: Double(pixels[i + 1]) / 255, b: Double(pixels[i + 2]) / 255)
     }
 
-    /// The background around a box (the median of a ring just outside it), the text colour inside
-    /// it (the pixels that differ most from that background; one too close to the background is
-    /// replaced by black or white), and the share of the box covered by ink (bold text has more).
-    func colors(around box: CGRect) -> (background: RGB, text: RGB, ink: Double) {
+    /// The background around a box (the median of a ring just outside it) and the text colour
+    /// inside it (the pixels that differ most from that background). A text colour too close to
+    /// the background is replaced by black or white.
+    func colors(around box: CGRect) -> (background: RGB, text: RGB) {
         let ring = box.insetBy(dx: -3, dy: -3)
         let x0 = Int(ring.minX.rounded(.down)), x1 = Int(ring.maxX.rounded(.up))
         let y0 = Int(ring.minY.rounded(.down)), y1 = Int(ring.maxY.rounded(.up))
@@ -75,12 +75,10 @@ final class PixelReader {
         }
         let n = Double(max(1, strongest.count))
         text = RGB(r: text.r / n, g: text.g / n, b: text.b / n)
-        let inkCount = inside.filter { Self.distance($0.color, text) < Self.distance($0.color, background) }.count
-        let ink = Double(inkCount) / Double(max(1, inside.count))
         if Self.contrast(text, background) < 2.2 {
             text = Self.luminance(background) > 0.45 ? RGB(r: 0.08, g: 0.08, b: 0.09) : RGB(r: 1, g: 1, b: 1)
         }
-        return (background: background, text: text, ink: ink)
+        return (background: background, text: text)
     }
 
     static func median(_ colors: [RGB]) -> RGB {
@@ -205,20 +203,16 @@ enum OverlayRenderer {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
-        let fallback = (background: PixelReader.RGB(r: 1, g: 1, b: 1), text: PixelReader.RGB(r: 0, g: 0, b: 0), ink: 0.0)
-        let translated = blocks.compactMap { block -> (block: TextBlock, text: String, colors: (background: PixelReader.RGB, text: PixelReader.RGB, ink: Double))? in
-            guard let text = translations[block.id]?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
-            return (block, TextFitter.matchCase(original: block.text, translation: text), reader?.colors(around: block.box) ?? fallback)
-        }
-        let inks = translated.map { $0.colors.ink }.sorted()
-        let typicalInk = inks.isEmpty ? 0 : inks[inks.count / 2]
+        let fallback = (background: PixelReader.RGB(r: 1, g: 1, b: 1), text: PixelReader.RGB(r: 0, g: 0, b: 0))
         return UIGraphicsImageRenderer(size: size, format: format).image { _ in
             UIImage(cgImage: cg).draw(in: CGRect(origin: .zero, size: size))
-            for entry in translated {
-                let block = entry.block, text = entry.text, colors = entry.colors
-                let letters = block.text.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count
-                let bold = (letters >= 3 && typicalInk > 0 && colors.ink > typicalInk * 1.3) || block.lineHeight > typical * 1.45
-                let layout = TextFitter.layout(text, block: block, emphasis: bold, imageWidth: size.width)
+            for block in blocks {
+                guard let translation = translations[block.id]?.trimmingCharacters(in: .whitespacesAndNewlines), !translation.isEmpty else { continue }
+                let text = TextFitter.matchCase(original: block.text, translation: translation)
+                let colors = reader?.colors(around: block.box) ?? fallback
+                // titles (much larger than the screen's usual text) in semibold; a weight guessed
+                // from the pixels (ink) was MEASURED unreliable: it bolded plain labels
+                let layout = TextFitter.layout(text, block: block, emphasis: block.lineHeight > typical * 1.45, imageWidth: size.width)
                 let pad = max(2, block.lineHeight * 0.14)
                 colors.background.uiColor.setFill()
                 UIBezierPath(roundedRect: layout.cover.insetBy(dx: -pad, dy: -pad * 0.7), cornerRadius: pad).fill()
