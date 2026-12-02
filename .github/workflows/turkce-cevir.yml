@@ -117,7 +117,8 @@ jobs:
                       if "exportedFileName" in x and "suggestedHumanReadableName" in x:
                           src = os.path.join(d, x["exportedFileName"])
                           if os.path.exists(src):
-                              shutil.copy(src, os.path.join(d, "ad_" + x["suggestedHumanReadableName"]))
+                              name = "".join("_" if ch in '"<>:|*?\\\r\n`' else ch for ch in x["suggestedHumanReadableName"])
+                              shutil.move(src, os.path.join(d, "ad_" + name))
                       for v in x.values():
                           walk(v)
                   elif isinstance(x, list):
