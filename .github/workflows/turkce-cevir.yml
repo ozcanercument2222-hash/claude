@@ -13,18 +13,19 @@ on:
   workflow_dispatch:
     inputs:
       macos_image:
-        description: "macOS makinesi (biri 15 dk icinde baslamazsa digerini dene)"
+        description: "macOS makinesi (biri 15 dk icinde baslamazsa digerini dene; arm64 makineler yogunken Intel)"
         required: false
-        default: macos-26
+        default: macos-15-intel
         type: choice
         options:
+          - macos-15-intel
           - macos-26
           - macos-15
           - macos-latest
 
 concurrency:
   # one run per macOS image: when GitHub has no machine of one kind, another kind can run meanwhile
-  group: turkce-cevir-${{ github.ref }}-${{ inputs.macos_image || 'macos-26' }}
+  group: turkce-cevir-${{ github.ref }}-${{ inputs.macos_image || 'macos-15-intel' }}
   cancel-in-progress: true
 
 permissions:
@@ -32,7 +33,7 @@ permissions:
 
 jobs:
   ios:
-    runs-on: ${{ inputs.macos_image || 'macos-26' }}
+    runs-on: ${{ inputs.macos_image || 'macos-15-intel' }}
     timeout-minutes: 60
     defaults:
       run:
