@@ -92,41 +92,45 @@ jobs:
           ')
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
           xcrun simctl list devices | grep "$UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
 
-      - name: Testler (birim + demo ekran goruntuleri)
+      - name: Birim testleri
         timeout-minutes: 25
         run: |
-          xcodebuild test -project TurkceCevir.xcodeproj -scheme TurkceCevir \
-            -destination "id=${{ steps.sim.outputs.udid }}" -resultBundlePath Sonuclar.xcresult > test.log 2>&1 || true
-          grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)|XCTAssert" test.log | head -120
+          xcodebuild test -project TurkceCevir.xcodeproj -scheme TurkceCevir -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build-sim -resultBundlePath Sonuclar.xcresult > test.log 2>&1 || true
+          grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)|Testing failed" test.log | head -80
           grep -q "TEST SUCCEEDED" test.log
 
-      - name: Ekran goruntulerini cikar
+      # Demo mode walks through the screens itself and writes the name of each one to
+      # Documents/demo-state.txt; the simulator's own screenshot is taken, Documents/demo-next.txt moves it on.
+      - name: Demo ekran goruntuleri
         if: always()
+        timeout-minutes: 20
         run: |
+          UDID="${{ steps.sim.outputs.udid }}"
           mkdir -p goruntuler
-          if [ -d Sonuclar.xcresult ]; then
-            xcrun xcresulttool export attachments --path Sonuclar.xcresult --output-path goruntuler || true
-            python3 - <<'PY'
-          import json, os, shutil
-          d = "goruntuler"
-          m = os.path.join(d, "manifest.json")
-          if os.path.exists(m):
-              def walk(x):
-                  if isinstance(x, dict):
-                      if "exportedFileName" in x and "suggestedHumanReadableName" in x:
-                          src = os.path.join(d, x["exportedFileName"])
-                          if os.path.exists(src):
-                              name = "".join("_" if ch in '"<>:|*?\\\r\n`' else ch for ch in x["suggestedHumanReadableName"])
-                              shutil.move(src, os.path.join(d, "ad_" + name))
-                      for v in x.values():
-                          walk(v)
-                  elif isinstance(x, list):
-                      for v in x:
-                          walk(v)
-              walk(json.load(open(m)))
-          PY
-          fi
+          APP=$(find build-sim/Build/Products -maxdepth 2 -name TurkceCevir.app -path "*iphonesimulator*" | head -1)
+          if [ -z "$APP" ]; then echo "no simulator build"; exit 0; fi
+          xcrun simctl install "$UDID" "$APP"
+          DATA=$(xcrun simctl get_app_container "$UDID" com.turkcecevir.app data)
+          rm -f "$DATA/Documents/demo-state.txt" "$DATA/Documents/demo-next.txt"
+          xcrun simctl launch "$UDID" com.turkcecevir.app -demo
+          last=""
+          for i in $(seq 1 900); do
+            state=$(cat "$DATA/Documents/demo-state.txt" 2>/dev/null || true)
+            if [ -n "$state" ] && [ "$state" != "$last" ]; then
+              if [ "$state" = "done" ]; then break; fi
+              xcrun simctl io "$UDID" screenshot "goruntuler/$state.png"
+              echo "$(date +%T) screenshot $state"
+              last="$state"
+              touch "$DATA/Documents/demo-next.txt"
+            fi
+            sleep 1
+          done
           cp test.log build.log goruntuler/ 2>/dev/null || true
           ls -la goruntuler
 

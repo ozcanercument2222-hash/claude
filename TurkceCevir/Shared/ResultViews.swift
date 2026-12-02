@@ -4,7 +4,6 @@ import UIKit
 /// The translated picture (pinch or double-tap to zoom), the original, the texts and sharing.
 struct ScreenResultView: View {
     @ObservedObject var job: ScreenJob
-    @State private var showTexts = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,7 +30,7 @@ struct ScreenResultView: View {
                 statusText
                 HStack(spacing: 12) {
                     Button {
-                        showTexts = true
+                        job.showTexts = true
                     } label: {
                         Label("Metinler", systemImage: "text.alignleft")
                     }
@@ -51,7 +50,7 @@ struct ScreenResultView: View {
             .padding(.vertical, 12)
             .background(.bar)
         }
-        .sheet(isPresented: $showTexts) {
+        .sheet(isPresented: $job.showTexts) {
             TextsSheet(job: job)
         }
     }

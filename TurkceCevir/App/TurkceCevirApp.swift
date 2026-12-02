@@ -75,6 +75,7 @@ struct RootView: View {
                 model.textJob.input = DemoMode.sampleText
                 await model.textJob.run(with: model.translator)
             }
+            await DemoDirector.run(model)
         }
     }
 }

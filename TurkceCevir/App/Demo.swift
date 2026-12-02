@@ -20,6 +20,43 @@ enum DemoMode {
     }
 }
 
+/// Demo mode walks through the screens for the automated screenshots. For each one it writes the
+/// screen's name to Documents/demo-state.txt; the build machine takes the simulator's screenshot
+/// and creates Documents/demo-next.txt to move on (no UI-test framework involved: that one could
+/// not read the screen on the build machine's slow simulator). "done" marks the end.
+@MainActor
+enum DemoDirector {
+    static func run(_ model: AppModel) async {
+        guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let state = documents.appendingPathComponent("demo-state.txt")
+        let next = documents.appendingPathComponent("demo-next.txt")
+        try? FileManager.default.removeItem(at: next)
+        while !(model.job?.phase.finished ?? false) || !model.textJob.phase.finished {
+            try? await Task.sleep(nanoseconds: 300_000_000)
+        }
+        let steps: [(name: String, apply: () -> Void)] = [
+            ("01_ekran_turkce", { model.tab = .screen; model.job?.showOriginal = false }),
+            ("02_ekran_orijinal", { model.job?.showOriginal = true }),
+            ("03_metinler", { model.job?.showOriginal = false; model.job?.showTexts = true }),
+            ("04_metin", { model.job?.showTexts = false; model.tab = .text }),
+            ("05_kurulum", { model.tab = .setup })
+        ]
+        for step in steps {
+            step.apply()
+            try? await Task.sleep(nanoseconds: 3_000_000_000)          // animations, the language list
+            try? step.name.write(to: state, atomically: true, encoding: .utf8)
+            for _ in 0..<480 {                                        // up to 2 minutes for the screenshot
+                if FileManager.default.fileExists(atPath: next.path) {
+                    try? FileManager.default.removeItem(at: next)
+                    break
+                }
+                try? await Task.sleep(nanoseconds: 250_000_000)
+            }
+        }
+        try? "done".write(to: state, atomically: true, encoding: .utf8)
+    }
+}
+
 @MainActor
 final class DemoTranslator: TextTranslating {
     private let table: [String: String] = [

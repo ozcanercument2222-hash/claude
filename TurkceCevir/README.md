@@ -76,7 +76,9 @@ SwiftUI, iOS 18. Proje XcodeGen ile tanımlıdır (`project.yml`): `xcodegen gen
   işler (`Jobs.swift`), Türkçeyi görüntünün üstüne çizme (`Overlay.swift`), sonuç ekranları.
 - `App/`: uygulama (sekmeler), Kestirmeler eylemi (`Intents.swift`), demo modu (`-demo`).
 - `ActionExtension/`: paylaş menüsündeki **Türkçeye Çevir**.
-- `Tests/`, `UITests/`: birim testleri ve demo ekran görüntüleri (simülatörde çeviri modelleri
-  inemediği için demo, çeviriyi sabit bir tablodan alır; okuma, gruplama ve çizim gerçektir).
+- `Tests/`: birim testleri (gruplama, dil, OCR, renkler, sığdırma, çizim).
+- Demo modu (`-demo`): uydurma bir İngilizce / Almanca / Rusça ekranı gerçek OCR ile okur, gruplar
+  ve Türkçesini çizer; ekranları sırayla açar, derleme makinesi simülatörün ekran görüntülerini
+  alır. Simülatöre çeviri modelleri inemediği için yalnızca çeviri sabit bir tablodan gelir.
 
 Derleme `.github/workflows/turkce-cevir.yml` ile GitHub'daki macOS makinesinde yapılır.

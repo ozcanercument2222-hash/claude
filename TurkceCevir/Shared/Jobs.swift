@@ -9,6 +9,7 @@ final class ScreenJob: ObservableObject, Identifiable {
         case reading, translating, done, failed(String)
 
         var busy: Bool { self == .reading || self == .translating }
+        var finished: Bool { !busy }
     }
 
     let id = UUID()
@@ -19,6 +20,7 @@ final class ScreenJob: ObservableObject, Identifiable {
     @Published private(set) var rendered: UIImage?
     @Published private(set) var summary = ""
     @Published var showOriginal = false
+    @Published var showTexts = false
 
     init(image: UIImage) {
         self.image = image.preparedForReading()
@@ -124,6 +126,13 @@ struct TranslationPlan {
 final class TextJob: ObservableObject {
     enum Phase: Equatable {
         case idle, working, done, failed(String)
+
+        var finished: Bool {
+            switch self {
+            case .done, .failed: return true
+            case .idle, .working: return false
+            }
+        }
     }
 
     @Published var input: String

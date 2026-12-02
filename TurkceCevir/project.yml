@@ -35,6 +35,7 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UIRequiresFullScreen: YES
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Çevrilmiş ekran görüntüsünü Fotoğraflar'a kaydetmek için."
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -63,18 +64,6 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.turkcecevir.app.tests
         GENERATE_INFOPLIST_FILE: YES
-  TurkceCevirUITests:
-    type: bundle.ui-testing
-    platform: iOS
-    sources:
-      - path: UITests
-    dependencies:
-      - target: TurkceCevir
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.turkcecevir.app.uitests
-        GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: TurkceCevir
 schemes:
   TurkceCevir:
     build:
@@ -86,4 +75,3 @@ schemes:
       gatherCoverageData: false
       targets:
         - TurkceCevirTests
-        - TurkceCevirUITests
