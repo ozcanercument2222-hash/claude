@@ -1,0 +1,89 @@
+# XcodeGen project: "xcodegen generate" creates TurkceCevir.xcodeproj (done by the CI workflow on macOS).
+name: TurkceCevir
+options:
+  bundleIdPrefix: com.turkcecevir
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: tr
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  TurkceCevir:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared
+      - path: Resources
+    dependencies:
+      - target: CevirAction
+        embed: true
+    settings:
+      base:
+        PRODUCT_NAME: TurkceCevir
+        PRODUCT_BUNDLE_IDENTIFIER: com.turkcecevir.app
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "Türkçe Çevir"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Çevrilmiş ekran görüntüsünü Fotoğraflar'a kaydetmek için."
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  CevirAction:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ActionExtension
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_NAME: CevirAction
+        PRODUCT_BUNDLE_IDENTIFIER: com.turkcecevir.app.action
+        INFOPLIST_FILE: Supporting/CevirAction-Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  TurkceCevirTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: TurkceCevir
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.turkcecevir.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+  TurkceCevirUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: TurkceCevir
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.turkcecevir.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: TurkceCevir
+schemes:
+  TurkceCevir:
+    build:
+      targets:
+        TurkceCevir: all
+        CevirAction: all
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - TurkceCevirTests
+        - TurkceCevirUITests

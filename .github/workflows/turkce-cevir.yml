@@ -1,0 +1,125 @@
+# Türkçe Çevir (iOS) - otomatik derleme
+#
+# TurkceCevir/ altindaki her degisiklikte (veya Actions sayfasindan elle) macOS makinesinde:
+#   1) imzasiz .ipa derlenir   -> "TurkceCevir-ipa" (Sideloadly / AltStore ile kendi Apple kimliginle kurulur)
+#   2) simulatorde birim testleri ve demo ekran goruntuleri -> "TurkceCevir-goruntuler"
+name: Turkce Cevir iOS derle
+
+on:
+  push:
+    paths:
+      - 'TurkceCevir/**'
+      - '.github/workflows/turkce-cevir.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: turkce-cevir-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: TurkceCevir
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes | grep -i ios || true
+
+      - name: Projeyi olustur (XcodeGen)
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: .ipa derle (imzasiz)
+        run: |
+          set -o pipefail
+          xcodebuild -project TurkceCevir.xcodeproj -scheme TurkceCevir -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 \
+            || { grep -E "error:|warning: " build.log | head -80; tail -30 build.log; exit 1; }
+          grep -E "warning: .*TurkceCevir/" build.log | sort -u | head -40 || true
+          APP=build/Build/Products/Release-iphoneos/TurkceCevir.app
+          ls "$APP" "$APP/PlugIns"
+          mkdir -p paket/Payload
+          cp -R "$APP" paket/Payload/
+          (cd paket && zip -qry ../TurkceCevir.ipa Payload)
+          ls -la TurkceCevir.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TurkceCevir-ipa
+          path: TurkceCevir/TurkceCevir.ipa
+          if-no-files-found: error
+
+      - name: Simulator sec
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          runtimes = sorted((r for r in devices if ".iOS-" in r), reverse=True)
+          prefer = ["iPhone 16 Pro", "iPhone 16", "iPhone 17 Pro", "iPhone 17", "iPhone 15 Pro", "iPhone 15"]
+          for runtime in runtimes:
+              names = {d["name"]: d["udid"] for d in devices[runtime] if d.get("isAvailable", True)}
+              for p in prefer:
+                  if p in names:
+                      print(names[p]); sys.exit(0)
+              for n, u in names.items():
+                  if n.startswith("iPhone"):
+                      print(u); sys.exit(0)
+          ')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl list devices | grep "$UDID"
+
+      - name: Testler (birim + demo ekran goruntuleri)
+        timeout-minutes: 25
+        run: |
+          xcodebuild test -project TurkceCevir.xcodeproj -scheme TurkceCevir \
+            -destination "id=${{ steps.sim.outputs.udid }}" -resultBundlePath Sonuclar.xcresult > test.log 2>&1 || true
+          grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)|XCTAssert" test.log | head -120
+          grep -q "TEST SUCCEEDED" test.log
+
+      - name: Ekran goruntulerini cikar
+        if: always()
+        run: |
+          mkdir -p goruntuler
+          if [ -d Sonuclar.xcresult ]; then
+            xcrun xcresulttool export attachments --path Sonuclar.xcresult --output-path goruntuler || true
+            python3 - <<'PY'
+          import json, os, shutil
+          d = "goruntuler"
+          m = os.path.join(d, "manifest.json")
+          if os.path.exists(m):
+              def walk(x):
+                  if isinstance(x, dict):
+                      if "exportedFileName" in x and "suggestedHumanReadableName" in x:
+                          src = os.path.join(d, x["exportedFileName"])
+                          if os.path.exists(src):
+                              shutil.copy(src, os.path.join(d, "ad_" + x["suggestedHumanReadableName"]))
+                      for v in x.values():
+                          walk(v)
+                  elif isinstance(x, list):
+                      for v in x:
+                          walk(v)
+              walk(json.load(open(m)))
+          PY
+          fi
+          cp test.log build.log goruntuler/ 2>/dev/null || true
+          ls -la goruntuler
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TurkceCevir-goruntuler
+          path: TurkceCevir/goruntuler/
+          if-no-files-found: ignore
