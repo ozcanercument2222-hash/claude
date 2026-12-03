@@ -1,0 +1,84 @@
+# Arucad Connect (iOS) - otomatik derleme
+#
+# ArucadConnect/ altındaki her değişiklikte (ya da Actions sayfasından elle) macOS makinesinde imzasız .ipa derlenir
+#   -> "ArucadConnect-ipa" (Sideloadly / AltStore ile kendi Apple kimliğinle kurulur).
+# Derleme hata verirse derleme kaydı "derleme-kaydi" olarak yüklenir.
+name: Arucad Connect .ipa
+
+on:
+  push:
+    paths:
+      - 'ArucadConnect/**'
+      - '.github/workflows/arucad.yml'
+  workflow_dispatch:
+    inputs:
+      macos_image:
+        description: "macOS makinesi (iş 15 dakikada başlamazsa diğerini seç)"
+        required: false
+        default: macos-15-intel
+        type: choice
+        options:
+          - macos-15-intel
+          - macos-15
+          - macos-26
+
+concurrency:
+  group: arucad-ipa-${{ github.ref }}-${{ inputs.macos_image || 'macos-15-intel' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: ${{ inputs.macos_image || 'macos-15-intel' }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ArucadConnect
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode
+        run: xcodebuild -version
+
+      - name: Projeyi oluştur (XcodeGen)
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Derle (imzasız)
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project Arucad.xcodeproj -target Arucad -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 \
+            || { grep -E "error:|warning: " build.log | head -80; tail -40 build.log; exit 1; }
+          grep -E "warning: .*Sources/" build.log | sort -u | head -40 || true
+          APP=build/Release-iphoneos/Arucad.app
+          ls -la "$APP"
+          /usr/libexec/PlistBuddy -c Print "$APP/Info.plist"
+
+      - name: .ipa paketle
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf paket && mkdir -p paket/Payload
+          cp -R build/Release-iphoneos/Arucad.app paket/Payload/
+          (cd paket && zip -qry ../ArucadConnect.ipa Payload)
+          ls -la ArucadConnect.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArucadConnect-ipa
+          path: ArucadConnect/ArucadConnect.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: derleme-kaydi
+          path: ArucadConnect/build.log
+          if-no-files-found: ignore

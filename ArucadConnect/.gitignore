@@ -1,0 +1,6 @@
+# XcodeGen ve derleme çıktıları (macOS makinesinde üretilir)
+Arucad.xcodeproj/
+build/
+paket/
+build.log
+*.ipa
