@@ -51,10 +51,13 @@ enum JS {
     // Tıklamadan önce: açık belgeleri işaretler; görünen tabloların parmak izini ve görünen metin uzunluğunu verir.
     static let mark = V + #";(function(k){var fp=[];T().forEach(function(d){try{d.documentElement.setAttribute('data-aru-k',String(k));var o=new WeakSet();[].forEach.call(d.querySelectorAll('*'),function(e){o.add(e)});d.defaultView.__aruOld=o}catch(e){}});VD().forEach(function(d){[].slice.call(d.querySelectorAll('table')).forEach(function(tb){if(!tb.querySelector('table')&&V(tb))fp.push(FP(tb))})});return JSON.stringify({fp:fp,len:TL()})})"#
 
-    // Açık sayfanın tablolarını okur. Tıklamadan sonra yeni gelen belge varsa yalnızca onu, yoksa görünen belgelerde
-    // tıklamadan önce olmayan tabloları (metin sayfasında yalnızca yeni eklenen öğelerin metnini) alır; böylece önceki
-    // sayfanın, ana sayfa kartlarının ya da üst bilginin içeriği yeni sayfaya karışmaz.
-    static let tab = V + #";(function(k,old,all){var docs=VD(),fresh=docs.filter(function(d){return d.documentElement.getAttribute('data-aru-k')!==String(k)}),use=fresh.length?fresh:docs,out=[],olds=0;use.forEach(function(d){[].slice.call(d.querySelectorAll('table')).forEach(function(tb){if(tb.querySelector('table')||!V(tb))return;var f=FP(tb);if(!all&&old.indexOf(f)>=0){olds++;return}var rows=[].slice.call(tb.rows).map(function(r){return [].slice.call(r.cells).map(function(c){return (c.innerText||'').replace(/\s+/g,' ').trim()})}).filter(function(r){return r.some(Boolean)});if(rows.length>1)out.push(rows.slice(0,60))})});var text=out.length?'':use.map(function(d){var o=d.defaultView&&d.defaultView.__aruOld,b=d.body;if(!b)return '';if(fresh.length||!o)return b.innerText;var nw=[].filter.call(b.querySelectorAll('*'),function(e){return !o.has(e)&&(!e.parentElement||o.has(e.parentElement))&&V(e)});return nw.length?nw.map(function(e){return e.innerText}).join('\n'):b.innerText}).join('\n').trim().slice(0,3000);return JSON.stringify({tables:out.slice(0,6),text:text,fresh:fresh.length,olds:olds,len:TL()})})"#
+    // Açık sayfanın tablolarını okur. Tıklamadan sonra yeni gelen belge varsa yalnızca onu, yoksa görünen belgeleri okur.
+    // Atılanlar: tıklamadan önce de orada olan tablo öğeleri (önceki sayfa, ana sayfa kartları) ve ekranda hâlâ duran,
+    // değişmeyen bir belgedeki tablonun aynısı (her sayfada tekrar eden üst bilgi). Sayfanın kendi tablosu, tıklamadan
+    // önce ana sayfada görünen bir tablonun aynısı olsa da alınır (8.1'de bu yüzden Ders Programı düz yazıya dönüyordu).
+    // Sayfada başka tablo yoksa ve tekrar eden tablo sayfanın asıl içeriğiyse (metinden uzunsa) o da alınır.
+    // old: tıklamadan önceki tablo parmak izleri (artık eleme için kullanılmıyor; imza aynı kalsın diye duruyor).
+    static let tab = V + #";(function(k,old,all){var docs=VD(),fresh=docs.filter(function(d){return d.documentElement.getAttribute('data-aru-k')!==String(k)}),use=fresh.length?fresh:docs,out=[],dup=[],keep=[],olds=0,tl=0,dl=0;function LT(d){return [].slice.call(d.querySelectorAll('table')).filter(function(tb){return !tb.querySelector('table')&&V(tb)})}docs.forEach(function(d){if(fresh.indexOf(d)>=0)return;var o=d.defaultView&&d.defaultView.__aruOld;LT(d).forEach(function(tb){if(!o||o.has(tb))keep.push(FP(tb))})});use.forEach(function(d){var o=d.defaultView&&d.defaultView.__aruOld,nw=fresh.indexOf(d)>=0;LT(d).forEach(function(tb){var n=(tb.innerText||'').length;tl+=n;var rows=[].slice.call(tb.rows).map(function(r){return [].slice.call(r.cells).map(function(c){return (c.innerText||'').replace(/\s+/g,' ').trim()})}).filter(function(r){return r.some(Boolean)});if(rows.length<2)return;if(!all){if(!nw&&o&&o.has(tb)){olds++;return}if(keep.indexOf(FP(tb))>=0){olds++;dl+=n;dup.push(rows.slice(0,60));return}}out.push(rows.slice(0,60))})});if(!out.length&&dup.length&&use.reduce(function(a,d){return a+(d.body?d.body.innerText.length:0)},0)-tl<dl)out=dup;var text=out.length?'':use.map(function(d){var o=d.defaultView&&d.defaultView.__aruOld,b=d.body;if(!b)return '';if(fresh.length||!o)return b.innerText;var nw=[].filter.call(b.querySelectorAll('*'),function(e){return !o.has(e)&&(!e.parentElement||o.has(e.parentElement))&&V(e)});return nw.length?nw.map(function(e){return e.innerText}).join('\n'):b.innerText}).join('\n').trim().slice(0,3000);return JSON.stringify({tables:out.slice(0,6),text:text,fresh:fresh.length,olds:olds,dups:dup.length,len:TL()})})"#
 
     // Giriş başarısız olunca sitenin hata cümlesini bulur.
     static let err = H + #";(function(){var t=X().split('\n').map(function(s){return s.trim()}).filter(function(s){return /hata|yanl|geçersiz|bulunamad|kilit/i.test(s)});return t[0]||''})()"#
@@ -203,8 +206,10 @@ final class Bridge: NSObject, ObservableObject, WKScriptMessageHandler, WKNaviga
             let fresh = (o["fresh"] as? Int ?? 0) > 0
             let text = ((o["text"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let moved = abs((o["len"] as? Int ?? 0) - self.snapLen) > 40
-            var ok = !tables.isEmpty || again || (fresh && !text.isEmpty)
-            if !ok && moved && !text.isEmpty { ok = stable >= 8 || final }   // aynı belgede yalnız metin değişti: emin olmak için biraz bekle
+            var ok = !tables.isEmpty || again
+            // Yalnız metin geldiyse tablo biraz geç (sitenin betiğiyle) gelebilir: hemen yazıya dönme, sayfa 1,5 sn
+            // değişmeden kalınca (aynı belgede değiştiyse 2 sn) metni al. Sayfa hiç değişmediyse metin alınmaz.
+            if !ok && !text.isEmpty && (fresh || moved) { ok = final || (fresh && stable >= 6) || (moved && stable >= 8) }
             if ok {
                 self.grabbed = t; self.phase = .idle; self.lastPage = n
                 self.finish(n, o, nil)
@@ -899,7 +904,6 @@ main{max-width:560px;margin:0 auto;padding:18px 16px calc(110px + env(safe-area-
 @keyframes atain{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.ata-sd{animation:none}}
 
-.hd h1{flex:1}
 /* anma sırasında sarı vurgular sakin beyaz / gri tonlara, küçük çizgiler bayrak kırmızısına döner */
 :root.ata .lx .ey,:root.ata .hx .ey,:root.ata .ach button.on small{color:#d9d9de}
 :root.ata .hc b::before{background:#e30a17}
@@ -915,6 +919,11 @@ main{max-width:560px;margin:0 auto;padding:18px 16px calc(110px + env(safe-area-
 .cap-a{display:none}:root.ata .cap-n{display:none}:root.ata .cap-a{display:inline}
 :root.ata .lx,:root.ata .hx,:root.ata .hc,:root.ata .am{background:#000}
 :root.ata .am{box-shadow:0 14px 34px #0000004d}
+
+/* Öğrenci portalı: sayfanın altındaki "Okul sitesinden yenile" düğmesi */
+.rfb{display:flex;align-items:center;justify-content:center;gap:8px;margin:20px auto 4px;padding:11px 18px;border:0;border-radius:999px;background:var(--sf);color:var(--sub);font:inherit;font-size:.92rem;font-weight:700;cursor:pointer}
+.rfb svg{flex:none}
+.rfb:active{opacity:.7}
 </style>
 </head>
 <body>
@@ -1027,7 +1036,7 @@ const lv=()=>Math.min(8,Math.round((parseFloat(String(D.agno||0).replace(",","."
 const cap=()=>cimg?`<img src="${cimg}" alt="Güvenlik kodu"><button type="button" onclick="rf()" aria-label="Yeni kod">${ic("refresh",20)}</button>`:`<span style="color:var(--sub)">Güvenlik kodu alınıyor</span>`;
 const rf=()=>{cimg="";const c=$("#cp");if(c)c.innerHTML=cap();post({t:"captcha"})};
 const DAYS=["pazartesi","salı","çarşamba","perşembe","cuma","cumartesi","pazar"];
-const H=(n,r)=>`<div class="hd"><button class="ib" data-go="${on?"home":"login"}" aria-label="Geri">${ic("back")}</button><h1>${n}</h1>${r?`<button class="ib" data-rf="${esc(n)}" aria-label="Yenile">${ic("refresh",20)}</button>`:""}</div>`;
+const H=n=>`<div class="hd"><button class="ib" data-go="${on?"home":"login"}" aria-label="Geri">${ic("back")}</button><h1>${n}</h1></div>`;
 // Okul sitesinden gelen tabloları düzenli gösterir: "Etiket:" tabloları liste, sayı tabloları özet satırı,
 // ders / anket / etkinlik / belge listeleri başlık + durum + alan ızgarası; tablo yoksa metin paragrafları.
 const ACT=/^(anketi doldur|doldur|görüntüle|incele|detay|detaylar|başvur|başvuru yap|iptal|iptal et|seç|seçiniz|kaydet|vazgeç|kaydet vazgeç|sil|düzenle|indir|yükle|güncelle|ekle|aç|göster|onayla|tıklayınız)$/i;
@@ -1075,7 +1084,7 @@ const it=body.filter(r=>r[i]).map(r=>`<div class="r"><span class="tm">${esc(r[0]
 if(it)h+=`<h3 class="sh" style="--c:var(--blue)"><i></i>${esc(hd[i])}${lc(hd[i]).startsWith(td)?`<span class="bg">Bugün</span>`:""}</h3><div class="g">${it}</div>`});
 else h+=tbl(rows,name)});
 return h||txt(tx,name)||`<div class="em"><h2>Veri bulunamadı</h2><p>Bu sayfada okunacak tablo yok.</p></div>`}
-function pg(n){const c=C[n];show(H(n,1)+view(c.tb,c.tx,n),n)}
+function pg(n){const c=C[n];show(H(n)+view(c.tb,c.tx,n)+rfb(n),n)}
 window.N=o=>{
 const k=o.k;
 if(k==="captcha"){cimg=o.img;const c=$("#cp");if(c)c.innerHTML=cap()}
@@ -1101,7 +1110,7 @@ ${re?`<div class="ac"><span class="ai">${ic("user")}</span><div><b>${esc(sv.u.sl
 <p class="er" id="er" role="alert"></p>
 <button class="sb" id="sb">${re?"Giriş yap":"Devam"}</button>
 <p class="dm">E-postan yalnızca bu telefonda hatırlanır. Şifren saklanmaz, doğrudan okulun sitesine gönderilir.</p></form>
-<p class="vr">Arucad Connect · Sürüm 8.1 (0212)</p>`,"login");
+<p class="vr">Arucad Connect · Sürüm 8.2 (0312)</p>`,"login");
 
 const sw=$("#sw");if(sw)sw.onclick=()=>{post({t:"forget"});sv.u="";login()};
 $("#ey").onclick=()=>{const p=$("#p"),h=p.type==="password";p.type=h?"text":"password";$("#ey").innerHTML=ic(h?"eyeoff":"eye")};
@@ -2964,7 +2973,9 @@ show(`${topBar("Arena","Oyun bitti")}<section class="aend"><p class="ey">Kazanan
 <ol class="atop">${rk.map((p,i)=>`<li${Arena.me&&p.id===Arena.me.id?' class="me"':""}><span>${i+1}</span>${esc(p.name)}<small>${p.lv}</small><b>${p.score}</b></li>`).join("")}</ol>
 <div class="am-b">${isHost()?`<button class="ab ab-y" data-aru="again">Yeniden oyna</button>`:""}<button class="ab ab-o" data-aru="home">Arugame</button></div></section>`,"aru-end")}
 
-// Öğrenci portalı: sayfa başlığındaki Yenile düğmesi sayfayı okul sitesinden yeniden okur.
+// Öğrenci portalı: her sayfanın altındaki "Okul sitesinden yenile" düğmesi o sayfayı okul sitesinden yeniden okur.
+// (8.1'de başlıktaydı; uzun başlıkları iki satıra itiyordu, başlık 8.0'daki hâline döndü.)
+const rfb=n=>`<button class="rfb" data-rf="${esc(n)}">${ic("refresh",16)}<span>Okul sitesinden yenile</span></button>`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-rf]");if(!b)return;e.stopPropagation();const n=b.dataset.rf;delete C[n];go(n)},true);
 
 // ===================== 10 Kasım: Atatürk'ü anma =====================

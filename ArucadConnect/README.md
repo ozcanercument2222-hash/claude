@@ -51,12 +51,20 @@ Tamamı uygulamanın içindedir, internetsiz çalışır (online Arena hariç). 
    ```
 Boş bırakılırsa Arena yalnız sınıf içi çalışır; online seçeneği bunu söyler. Odalar, kurucu odadan çıkınca silinir.
 
-## Öğrenci portalı (8.1)
+## Öğrenci portalı (8.2)
 
-Okul sitesinden sayfa okunurken artık yalnızca **tıklamadan sonra yeni gelen ve ekranda görünen** içerik alınır.
-Gizli kalmış eski sayfalar, ana sayfa kartları ve her sayfada tekrar eden üst bilgi yeni sayfaya karışmaz. Sayfa henüz
-yüklenmediyse önceki sayfanın verisi gösterilmez; uygulama bekler, sayfa 15 saniyede gelmezse "okunamadı" der.
-Her sayfanın başlığındaki **Yenile** düğmesi o sayfayı okul sitesinden yeniden okur.
+Okul sitesinden sayfa okunurken yalnızca **tıklamadan sonra yeni gelen ve ekranda görünen** içerik alınır.
+Gizli kalmış eski sayfalar ve her sayfada tekrar eden üst bilgi yeni sayfaya karışmaz. Sayfa henüz yüklenmediyse önceki
+sayfanın verisi gösterilmez; uygulama bekler, sayfa 15 saniyede gelmezse "okunamadı" der.
+
+8.2'de düzeltilenler (8.1'de Ders Programı gibi sayfalar tablo düzenini kaybedip düz yazıya dönebiliyordu):
+- Sayfanın tablosu, tıklamadan önce ana sayfada görünen bir tablonun aynısı olsa da artık alınır. Yalnızca değişmeyen
+  bir bölümde aynen duran tekrar (her sayfadaki üst bilgi gibi) ayıklanır; sayfada başka tablo yoksa ve o tablo sayfanın
+  asıl içeriğiyse o da alınır.
+- Sayfa önce başlığını, tablosunu biraz sonra (sitenin betiğiyle) getiriyorsa uygulama hemen düz yazıya dönmez; sayfa
+  1,5 saniye değişmeden kalırsa yazıyı alır.
+- Yenileme düğmesi başlıktan sayfanın altına taşındı ("Okul sitesinden yenile"): uzun başlıklar yine tek satıra sığar.
+  Düğme o sayfayı okul sitesinden yeniden okur.
 
 ## 10 Kasım
 
