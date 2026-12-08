@@ -1342,7 +1342,7 @@ ${re?`<div class="ac"><span class="ai">${ic("user")}</span><div><b>${esc(sv.u.sl
 <p class="er" id="er" role="alert"></p>
 <button class="sb" id="sb">${re?"Giriş yap":"Devam"}</button>
 <p class="dm">E-postan yalnızca bu telefonda hatırlanır. Şifren saklanmaz, doğrudan okulun sitesine gönderilir.</p></form>
-<p class="vr">Arucad Connect · Sürüm 8.4 (0812)</p>`,"login");
+<p class="vr">Arucad Connect · Sürüm 8.4.1 (0812)</p>`,"login");
 
 const sw=$("#sw");if(sw)sw.onclick=()=>{post({t:"forget"});sv.u="";login()};
 $("#ey").onclick=()=>{const p=$("#p"),h=p.type==="password";p.type=h?"text":"password";$("#ey").innerHTML=ic(h?"eyeoff":"eye")};

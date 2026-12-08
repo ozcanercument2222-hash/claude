@@ -129,7 +129,13 @@ progressive) çevrilip `Resources/room-<oda>.jpg` olarak konur; uygulama yalnız
 
 ```
 python3 rooms.py --room ses --out room-ses.png --w 1200 --h 2000 --samples 96   # 4 çekirdekte oda başına ~4-6 dk
+python3 rooms.py --room ses --out room-ses.png --check                           # çizmeden platform denetimi
 ```
+
+Platformun çevresi boş kalmalı: karakter resmin üstüne çizildiği için platforma basan, ona değen ya da ekranda karakterin
+önüne düşen bir eşya yanlış görünür. Her oda kurulunca bu denetlenir (odada platformun merkezine uzaklık, telefon
+ekranında platform elipsi ve karakterin kapladığı alan); sorunlu her nesne `CLEARANCE` satırıyla yazılır ve sonda
+`CLEARANCE <oda> total 0` görülmelidir (8.4.1'de 17 odanın hepsi 0).
 
 Odalardaki yazılar Inter yazı tipiyle (SIL Open Font License) çizilir; yazı tipi uygulamaya girmez, yalnızca resimlerin
 içinde görünür.
