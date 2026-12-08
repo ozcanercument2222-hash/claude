@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arugame home preview</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  .gx { position: relative; overflow: hidden; background: #05070b; }
+  .gx img, .gx canvas { position: absolute; display: block; }
+</style>
+</head>
+<body>
+<!-- ?room=<image>&w=390&h=844&yaw=0&alpha=1&still : the room image cover-cropped like the app, the live character on top.
+     With a room preview that still has the Blender chibi in it and alpha=0.5, both figures must coincide. -->
+<div class="gx" id="gx"><img id="bg" alt=""><canvas id="cv"></canvas></div>
+<script>window.ARU3D_GLB_URL = '../out/chibi.glb';</script>
+<script src="../out/aru3d.dev.js"></script>
+<script>
+  const qs = new URLSearchParams(location.search);
+  const gx = document.getElementById('gx'), bg = document.getElementById('bg'), cv = document.getElementById('cv');
+  gx.style.width = (qs.get('w') || 390) + 'px';
+  gx.style.height = (qs.get('h') || 844) + 'px';
+  cv.style.opacity = qs.get('alpha') || 1;
+  bg.onload = () => ARU3D.ready.then(() => {
+    const W = gx.clientWidth, H = gx.clientHeight, iw = bg.naturalWidth, ih = bg.naturalHeight;
+    const s = Math.max(W / iw, H / ih), ox = (W - iw * s) / 2, oy = (H - ih * s) / 2;
+    Object.assign(bg.style, { left: ox + 'px', top: oy + 'px', width: iw * s + 'px', height: ih * s + 'px' });
+    const home = new ARU3D.Home(cv, { accent: qs.get('accent') || '#17e0d0' });
+    home.yaw = home.yawTo = +(qs.get('yaw') || 0);
+    if (qs.has('still')) home.still = true;
+    home.layout({ s, ox, oy, iw, ih });
+    home.set(JSON.parse(qs.get('cfg') || '{}'));
+    home.render();
+    window.__ready = true;
+  }).catch((e) => { document.body.insertAdjacentHTML('beforeend', '<pre style="color:#fff">' + e.stack + '</pre>'); window.__ready = true; });
+  bg.src = qs.get('room') || 'room.png';
+</script>
+</body>
+</html>

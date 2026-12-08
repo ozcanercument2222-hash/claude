@@ -283,6 +283,15 @@ final class Bridge: NSObject, ObservableObject, WKScriptMessageHandler, WKNaviga
             panel.evaluateJavaScript(js) { [weak self] _, err in
                 self?.send(["k": "3d", "ok": err == nil, "msg": err?.localizedDescription ?? ""])
             }
+        case "needroom":                                        // Arugame ana ekranı: bölüm odasının arka planı (room-<id>.jpg)
+            let id = (d["id"] as? String) ?? ""
+            guard id.range(of: "^[a-z]{2,12}$", options: .regularExpression) != nil,
+                  let u = Bundle.main.url(forResource: "room-" + id, withExtension: "jpg"),
+                  let data = try? Data(contentsOf: u) else {
+                send(["k": "room", "id": id, "ok": false])
+                break
+            }
+            send(["k": "room", "id": id, "ok": true, "data": "data:image/jpeg;base64," + data.base64EncodedString()])
         default: break
         }
     }
@@ -785,6 +794,110 @@ main{max-width:560px;margin:0 auto;padding:18px 16px calc(110px + env(safe-area-
 .avx-bo{color:#d6e2ff;box-shadow:inset 0 0 0 1.5px #ffffff40}
 .avx-by{background:#2f6fe8;color:#fff;box-shadow:0 8px 24px #2f6fe855}
 .avx-b button:disabled{opacity:.4}
+/* Arugame ana ekranı (oyun lobisi): bölümün odası tam ekran, üstünde canlı karakter, cam kartlar. Renk: --ac (bölüm) */
+.gx{position:fixed;inset:0;z-index:30;overflow:hidden;background:radial-gradient(120% 70% at 50% 62%,var(--ac1),#05070b 72%);color:#f4f7ff;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
+.gx [hidden]{display:none!important}
+.gx-bg{position:absolute;left:0;top:0;max-width:none;opacity:0;transition:opacity .45s ease;pointer-events:none}
+.gx-bg.on{opacity:1}
+.gx-cv{position:absolute;display:block;opacity:0;touch-action:none;cursor:grab;transition:opacity .35s ease}
+.gx.rdy .gx-cv{opacity:1}
+.gx-pf{display:none;position:absolute;left:var(--px,50%);top:var(--py,76%);width:var(--pw,88vw);height:calc(var(--pw,88vw)*.233);border-radius:50%;background:radial-gradient(closest-side,var(--ac1),#0000);box-shadow:0 0 0 3px var(--ac8),0 0 34px var(--ac5),inset 0 0 26px var(--ac3);transform:translate(-50%,-50%);pointer-events:none}
+.gx.nobg .gx-pf{display:block}
+.gx-sh{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0000009e,#0000 23%,#0000 66%,#000000a8)}
+.gx-ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);pointer-events:none}
+.gx-ui>*,.gx-row,.gx-bot{pointer-events:none}
+.gx-ui button,.gx-ui .ata-bn{pointer-events:auto}
+.gx-gl{background:#0b1019b8;-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);box-shadow:inset 0 0 0 1px #ffffff21,0 8px 24px #0000004d}
+.gx-top{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:start}
+.gx-ib{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;color:#f4f7ff;text-align:center}
+.gx-bk{border-radius:50%}
+.gx-mode{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;min-width:0;max-width:300px;padding:9px 12px 10px 9px;border-radius:18px;color:#fff;text-align:left;box-shadow:inset 0 0 0 1.5px var(--ac5),0 0 24px var(--ac3),0 8px 24px #0000004d}
+.gx-pad{display:grid;grid-row:1/4;place-items:center;width:40px;height:40px;border-radius:13px;background:var(--ac);color:var(--on);box-shadow:0 0 16px var(--ac5)}
+.gx-mode small{color:var(--ac);font-size:.64rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.gx-mode b{display:-webkit-box;overflow:hidden;font-size:clamp(.95rem,4.3vw,1.08rem);font-weight:800;line-height:1.15;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.gx-ms{display:-webkit-box;overflow:hidden;margin-top:1px;color:#ffffffb8;font-size:.72rem;line-height:1.25;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.gx-lvb{margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--ac3);color:#fff;font-size:.66rem;font-style:normal;font-weight:800;vertical-align:2px}
+.gx-row{display:flex;gap:8px}
+.gx-cls{display:flex;grid-column:2/4;justify-self:end;align-items:center;gap:8px;height:46px;padding:0 8px 0 12px;border-radius:15px;color:#fff;text-align:left}
+.gx-cls>svg:first-child{color:var(--ac)}
+.gx-cls span{display:flex;flex-direction:column;line-height:1.15}
+.gx-cls b{font-size:.84rem;font-weight:800}
+.gx-cls small{color:#ffffffad;font-size:.68rem}
+.gx-cls>svg:last-child{color:#ffffff80}
+.gx-bw{display:flex;flex-direction:column}
+.gx-bot{display:flex;align-items:stretch;gap:9px}
+.gx-sq{position:relative;display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:78px;min-height:78px;padding:8px 4px;border-radius:18px;color:#fff;font-size:.62rem;font-weight:800;line-height:1.15;text-align:center}
+.gx-sq svg{color:var(--ac)}
+.gx-dot{position:absolute;top:7px;right:7px;width:11px;height:11px;border-radius:50%;background:#ff3b4e;box-shadow:0 0 0 2px #0b1019,0 0 10px #ff3b4e}
+.gx-go{position:relative;display:flex;flex:1;align-items:center;justify-content:center;gap:10px;min-height:78px;border-radius:20px;background:linear-gradient(180deg,#ffffff3d,#ffffff00 58%),var(--ac);color:var(--on);font-size:1.5rem;font-weight:800;text-align:center;box-shadow:inset 0 0 0 1.5px #ffffff5c,inset 0 -3px 0 #00000029,0 10px 28px var(--ac5)}
+.gx-go::after{content:"";position:absolute;inset:-5px;border-radius:24px;box-shadow:0 0 34px var(--ac8);opacity:.35;pointer-events:none;animation:gxpulse 2.6s ease-in-out infinite}
+.gx-go:active{transform:scale(.97)}
+@keyframes gxpulse{50%{opacity:1}}
+/* alt sayfalar: mod seçimi, ayarlar, istatistik, başarımlar, sınıflar */
+.gx-sht{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end;opacity:0;transition:opacity .2s ease}
+.gx-sht.on{opacity:1}
+.gx-shb{position:absolute;inset:0;background:#00000094}
+.gx-shp{position:relative;display:flex;flex-direction:column;width:100%;max-width:560px;max-height:86%;margin:0 auto;border-radius:26px 26px 0 0;background:#0e131df5;box-shadow:inset 0 1px 0 #ffffff21,0 -12px 40px #00000080;transform:translateY(30px);transition:transform .25s ease}
+.gx-sht.on .gx-shp{transform:none}
+.gx-shh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 14px 6px 18px}
+.gx-shh h2{margin:0;font-size:1.25rem;font-weight:800}
+.gx-shh .gx-ib{border-radius:50%;background:#ffffff14}
+.gx-shc{flex:1;min-height:0;overflow-y:auto;padding:6px 16px calc(env(safe-area-inset-bottom,0px) + 18px);-webkit-overflow-scrolling:touch}
+.gx-mi,.gx-ai{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 8px;padding:11px 12px;border-radius:16px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff17;color:#fff;text-align:left}
+.gx-mi.on{background:var(--ac1);box-shadow:inset 0 0 0 2px var(--ac)}
+.gx-mic,.gx-aic{display:grid;flex:none;place-items:center;width:44px;height:44px;border-radius:13px;background:#ffffff14;color:var(--ac)}
+.gx-mi.on .gx-mic,.gx-ai.ok .gx-aic{background:var(--ac);color:var(--on)}
+.gx-mi>span:nth-child(2),.gx-ai>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
+.gx-mi b,.gx-ai b{font-size:.98rem;font-weight:800}
+.gx-mi small,.gx-ai small{color:#ffffffab;font-size:.78rem;line-height:1.3}
+.gx-mi em,.gx-ai em{display:flex;flex:none;flex-direction:column;align-items:flex-end;color:#ffffffa3;font-size:.64rem;font-style:normal;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.gx-mi em b{color:#fff;font-size:1.05rem;letter-spacing:0}
+.gx-ai em{font-size:.8rem;letter-spacing:0;text-transform:none}
+.gx-ai.ok em{color:var(--ac)}
+.gx-ai:not(.ok) b{color:#ffffffd1}
+.gx-bar{display:block;height:5px;margin-top:6px;overflow:hidden;border-radius:9px;background:#ffffff1a}
+.gx-bar i{display:block;height:100%;border-radius:9px;background:var(--ac)}
+.gx-new{margin-left:6px;padding:1px 6px;border-radius:6px;background:#ff3b4e;color:#fff;font-size:.62rem;font-style:normal;font-weight:800;vertical-align:2px}
+.gx-f{display:block;margin:6px 0 14px}
+.gx-f small,.gx-l{display:block;margin:0 0 8px;color:#ffffffa3;font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.gx-f input,.gx-f select{display:block;width:100%;height:48px;margin:0;padding:0 14px;border:0;border-radius:14px;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff21;color:#fff;font:inherit;font-size:1rem;outline:0;-webkit-appearance:none;appearance:none}
+.gx-f select{padding-right:40px;background:#ffffff12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23ffffffb0' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center}
+.gx-f select option{background:#0e131d;color:#fff}
+.gx-f input:focus,.gx-f select:focus{box-shadow:inset 0 0 0 2px var(--ac)}
+#gx .ach{margin-bottom:14px}
+#gx .ach button{border-color:#ffffff21;background:#ffffff0d;color:#e9eefc}
+#gx .ach button small{color:#ffffff8f}
+#gx .ach button.on{border-color:var(--ac);background:var(--ac);color:var(--on)}
+#gx .ach button.on small{color:inherit;opacity:.78}
+.ach[data-name="gxlv"]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.ach[data-name="gxlv"] button{padding:8px 4px}
+.gx-note{margin:4px 2px 12px;color:#ffffffa3;font-size:.84rem;line-height:1.4}
+.gx-sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.gx-st{padding:12px 10px;border-radius:14px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff17}
+.gx-st b{display:block;color:#fff;font-size:1.35rem;font-weight:800}
+.gx-st small{display:block;margin-top:2px;color:#ffffffa3;font-size:.7rem;line-height:1.25}
+.gx-h3{margin:6px 2px 10px;color:#ffffffa3;font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.gx-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}
+.gx-big{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px 14px;border-radius:18px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff21;color:#fff;text-align:left}
+.gx-big svg{color:var(--ac)}
+.gx-big b{font-size:1.02rem;font-weight:800}
+.gx-big small{color:#ffffffad;font-size:.78rem}
+.gx-big:first-child{background:var(--ac);color:var(--on)}
+.gx-big:first-child svg,.gx-big:first-child small{color:inherit}
+:root.ata .gx .ata-bn{margin:0 0 10px;padding:10px 12px 10px 10px;border-radius:18px;gap:10px}
+.gx .ata-ph{width:54px;min-height:70px;border-radius:12px}
+.gx .ata-bn h2{margin:0;font-size:.95rem}
+.gx .ata-bn blockquote,.gx .ata-s{display:none}
+:root.ata .gx-bg,:root.ata .gx-cv{filter:grayscale(1) contrast(1.05)}
+@media (prefers-reduced-motion:reduce){.gx-go::after{animation:none}.gx-bg,.gx-cv,.gx-sht,.gx-shp{transition:none}}
+/* Hayatta Kalma: canlar */
+.svh{display:inline-flex;gap:2px;margin-right:8px;vertical-align:-3px}
+.svh i{display:inline-flex;color:#c9c6dd}
+.svh i.on{color:#ff2d55}
+.svh i.on svg{fill:currentColor}
+.svh i.hit{animation:svhit .6s ease}
+@keyframes svhit{0%{transform:scale(1.6);color:#ff2d55}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.svh i.hit{animation:none}}
 /* Harf Avı */
 .am-ha .am-i{background:#0f9d7a;color:#fff}
 .hhow{margin:0 2px 4px;line-height:1.45}
@@ -1213,6 +1326,7 @@ else if(k==="expired"){cimg="";login()}
 else if(k==="tts")TTS.ev(o);
 else if(k==="mp")NET.local.ev(o);
 else if(k==="3d")A3.done(o);
+else if(k==="room")RM.got(o);
 };
 
 function login(){
@@ -1228,7 +1342,7 @@ ${re?`<div class="ac"><span class="ai">${ic("user")}</span><div><b>${esc(sv.u.sl
 <p class="er" id="er" role="alert"></p>
 <button class="sb" id="sb">${re?"Giriş yap":"Devam"}</button>
 <p class="dm">E-postan yalnızca bu telefonda hatırlanır. Şifren saklanmaz, doğrudan okulun sitesine gönderilir.</p></form>
-<p class="vr">Arucad Connect · Sürüm 8.3 (0812)</p>`,"login");
+<p class="vr">Arucad Connect · Sürüm 8.4 (0812)</p>`,"login");
 
 const sw=$("#sw");if(sw)sw.onclick=()=>{post({t:"forget"});sv.u="";login()};
 $("#ey").onclick=()=>{const p=$("#p"),h=p.type==="password";p.type=h?"text":"password";$("#ey").innerHTML=ic(h?"eyeoff":"eye")};
@@ -2800,7 +2914,7 @@ const PLACE=new Proxy({},{get:(o,k)=>(VSET[k]||{}).tr||k});
 const ARU={st:{name:"",lv:"A1",xp:0,games:0,best:{}}};
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rid=()=>Math.random().toString(36).slice(2,10);
-const AI={trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a4 4 0 0 1-4 4M7 5H4v2a4 4 0 0 0 4 4"/>',film:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',sound:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',slow:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/>',cc:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.5a2.5 2.5 0 1 0 0 3M17 10.5a2.5 2.5 0 1 0 0 3"/>',wifi:'<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',crown:'<path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4.5-6.2"/>'};
+const AI={trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a4 4 0 0 1-4 4M7 5H4v2a4 4 0 0 0 4 4"/>',film:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',sound:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',slow:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/>',cc:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.5a2.5 2.5 0 1 0 0 3M17 10.5a2.5 2.5 0 1 0 0 3"/>',wifi:'<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',crown:'<path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4.5-6.2"/>',pad:'<path d="M6.5 7.5h11a4.5 4.5 0 0 1 4.5 4.5v1.2a3.8 3.8 0 0 1-6.8 2.3L14 14h-4l-1.2 1.5A3.8 3.8 0 0 1 2 13.2V12a4.5 4.5 0 0 1 4.5-4.5z"/><path d="M7.5 10v3.5M5.75 11.75h3.5"/><circle cx="15.5" cy="10.6" r=".9" fill="currentColor" stroke="none"/><circle cx="17.9" cy="12.9" r=".9" fill="currentColor" stroke="none"/>',gear:'<path d="M19.08 9.84L21.42 10.17L21.42 13.83L19.08 14.16L18.53 15.47L19.96 17.37L17.37 19.96L15.47 18.53L14.16 19.08L13.83 21.42L10.17 21.42L9.84 19.08L8.53 18.53L6.63 19.96L4.04 17.37L5.47 15.47L4.92 14.16L2.58 13.83L2.58 10.17L4.92 9.84L5.47 8.53L4.04 6.63L6.63 4.04L8.53 5.47L9.84 4.92L10.17 2.58L13.83 2.58L14.16 4.92L15.47 5.47L17.37 4.04L19.96 6.63L18.53 8.53Z"/><circle cx="12" cy="12" r="3"/>',bars:'<path d="M5 20v-7M12 20V5M19 20v-10" stroke-width="3"/>',heart:'<path d="M12 20s-7.6-4.6-9.3-9.3C1.6 7.6 3.7 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.3 0 5.4 3.1 4.3 6.2C19.6 15.4 12 20 12 20z"/>',hanger:'<path d="M10 6a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2V9.5"/><path d="M12 9.5 3.2 15.6A1.3 1.3 0 0 0 4 18h16a1.3 1.3 0 0 0 .8-2.4z"/>',play:'<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',star:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>'};
 const ai=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AI[n]}</svg>`;
 
 function aruLoad(){let s=null;try{s=JSON.parse(window.ARUSTORE||"null")}catch(e){}
@@ -2859,26 +2973,147 @@ function chipVal(name){const b=document.querySelector(`.ach[data-name="${name}"]
 function chipVals(name){return [...document.querySelectorAll(`.ach[data-name="${name}"] .on`)].map(b=>b.dataset.v)}
 document.addEventListener("click",e=>{const c=e.target.closest(".ach button");if(!c)return;const g=c.parentNode;
 if(g.dataset.multi){c.classList.toggle("on");if(!g.querySelector(".on"))c.classList.add("on")}else{g.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===c))}
-if(g.dataset.name==="plv"){ARU.st.lv=c.dataset.v;aruSave();if(cur==="aru"){const y=window.scrollY;aruHome();window.scrollTo(0,y)}}
+if(g.dataset.name==="gxlv"){ARU.st.lv=c.dataset.v;aruSave();const m=$("#gxmode");if(m)m.innerHTML=gxCardHTML()}
 if(g.closest("#agp")&&isHost())Host.panel()});
 
-// ---------- Arugame ana ekranı ----------
-function aruHome(){aruLoad();Arena.leave(true);HA.stop();TTS.hush();const s=ARU.st,lvName=(LV.find(l=>l[0]===s.lv)||LV[0])[1];
-show(`<header class="hx ax">${art(RD.fig)}<div class="hx-top"><button class="ib gl" data-go="hub" aria-label="Arucad Connect ana paneli">${ic("back")}</button>${wlogo(26)}<div class="sp"></div></div>
-<p class="ey">İngilizce hazırlık</p><h1 class="sf">Aru<em>game</em></h1><p class="hs">Oyna, yarış, öğren: kelime, dilbilgisi, okuma ve dinleme.</p></header>
-<section class="apf"><div class="apf-t"><button class="av" data-aru="avatar" aria-label="Karakterini düzenle">${avImg(s)?`<img src="${s.avImg}" alt="">`:esc((s.name||"?")[0].toLocaleUpperCase("tr"))}<i class="av-e">${ai("pen",13)}</i></button><label><small>Oyuncu adın</small><input id="anm" maxlength="20" value="${esc(s.name)}" autocomplete="off" spellcheck="false"></label><div class="xp"><b class="sf">${s.xp}</b><small>XP</small></div></div>
-${s.av?"":`<button class="avcta" data-aru="avatar"><span class="avcta-i">${ic("user",20)}</span><span><b>Karakterini oluştur</b><small>Cinsiyet, ten, saç, göz rengi ve kıyafet seç</small></span>${ic("chev",18)}</button>`}
-<small class="apf-l">Seviyen</small>${chips("plv",LV.map(([v,l])=>[v,`<b>${v}</b><small>${l}</small>`]),s.lv)}</section>
-<div class="amodes">
-<article class="am am-ar"><div class="am-h"><span class="am-i">${ai("trophy",26)}</span><div><h2 class="sf">Arena</h2><p>Sınıfça canlı yarışma. Sınıf kur, öğrenciler kodla katılsın; oyunu sen seç: bilgi yarışması ya da Harf Avı.</p></div></div><div class="am-b"><button class="ab ab-y" data-aru="create">Sınıf kur</button><button class="ab ab-o" data-aru="join">Sınıfa katıl</button></div></article>
-<article class="am am-ha"><div class="am-h"><span class="am-i">${ai("search",26)}</span><div><h2 class="sf">Harf Avı</h2><p>Karışık yazılmış kelimelerin arasından doğrusunu bul, cümleyi kelime kelime kur. Seviye ${s.lv} · en iyi ${s.best["ha-"+s.lv]||0}</p></div></div><div class="am-b"><button class="ab ab-y" data-aru="ha">Başla</button></div></article>
-<article class="am am-rp"><div class="am-h"><span class="am-i">${ai("film",26)}</span><div><h2 class="sf">Replik</h2><p>Video gibi sahneler: diyaloğa sen de katıl, ne dendiğini yakala. Seviye ${s.lv} · en iyi ${s.best["rp-"+s.lv]||0}</p></div></div><div class="am-b"><button class="ab ab-y" data-aru="rp-dlg">Diyalog</button><button class="ab ab-o" data-aru="rp-clip">Hızlı sahneler</button></div></article>
-<article class="am am-so"><div class="am-h"><span class="am-i">${ai("target",26)}</span><div><h2 class="sf">Antrenman</h2><p>Tek başına, süreli sorular. Seviye ${s.lv} (${lvName}) · en iyi ${s.best["so-"+s.lv]||0}</p></div></div><div class="am-b"><button class="ab ab-y" data-aru="solo">Başla</button></div></article>
-</div><p class="anote">${s.games} oyun oynadın. Tüm oyunlar internetsiz çalışır; Arena'yı online da oynayabilirsin.</p>`,"aru");
-const n=$("#anm");n.onchange=n.onblur=()=>{ARU.st.name=n.value.trim().slice(0,20)||ARU.st.name;aruSave()}}
+// ---------- Arugame ana ekranı: bölümün odası, canlı 3B karakter, oyun modları ----------
+// Oda öğrencinin OIBS'teki programından seçilir (Ayarlar'dan değiştirilebilir). Odalar Blender'da render edilmiş arka
+// planlardır (Resources/room-<id>.jpg, kaynağı web3d/blender/rooms.py); karakter üstteki tuvalde canlı çizilir ve aynı
+// kamerayla odadaki platforma basar.
+const ROOMS=[["lobi","Arugame Lobi","#3d8bff"],
+["arkeoloji","Arkeoloji","#e0a84a",/arkeolo|archaeolog/],
+["film","Film Tasarımı ve Yönetimi","#ff3b4e",/film|sinema|cinema/],
+["foto","Fotoğraf","#e9eef7",/foto[gğ]raf|photograph/],
+["plastik","Plastik Sanatlar","#ff8a3d",/plastik|plastic art|fine art|resim|painting/],
+["seramik","Seramik","#ffb070",/seramik|ceramic/],
+["moda","Tekstil ve Moda Tasarımı","#ff7aa8",/tekstil|moda|fashion|textile/],
+["endustri","Endüstriyel Tasarım","#ffc21a",/end[üu]stri|industrial/],
+["icmimar","İç Mimarlık ve Çevre Tasarımı","#e8c08a",/i[çc] ?mimar|interior/],
+["peyzaj","Kentsel Tasarım ve Peyzaj Mimarlığı","#43d67b",/kentsel|peyzaj|urban|landscape/],
+["mimarlik","Mimarlık","#5bb8ff",/mimar|architect/],
+["medya","Yeni Medya ve İletişim","#a8ff3e",/yeni medya|new media|medya|media/],
+["oyun","Dijital Oyun Tasarımı","#2f7bff",/oyun tasar|dijital oyun|game/],
+["gorsel","Görsel İletişim Tasarımı","#ff3fa4",/g[öo]rsel|visual comm|grafik|graphic/],
+["dans","Modern Dans","#d14bff",/dans|dance/],
+["oyunculuk","Oyunculuk","#8b5cff",/oyunculuk|acting|tiyatro|theat/],
+["ses","Ses Sanatları Tasarımı","#17e0d0",/(^|[^a-zçğıöşü])ses([^a-zçğıöşü]|$)|sound|audio|m[üu]zik|music/]];
+// OIBS "Fakülte / Program" yazar; program adı Türkçe ya da İngilizce, büyük ya da küçük harfle gelebilir
+function deptOf(){const lc=s=>s.toLocaleLowerCase("tr")+"\n"+s.toLowerCase(),p=String(D&&D.program||ARU.st.prog||"").split("/").map(x=>x.trim()).filter(Boolean),prog=lc(p.pop()||""),fac=lc(p.join(" "));
+for(const r of ROOMS)if(r[3]&&r[3].test(prog))return r[0];
+if(/m[üu]zik|sahne|music|perform/.test(fac))return "ses";
+if(/ileti[şs]im|communic/.test(fac))return "medya";
+if(/tasar[ıi]m|design|mimar|architect/.test(fac))return "mimarlik";
+if(/sanat|(^|\s)art/.test(fac))return "plastik";
+return "lobi"}
+const roomOf=()=>{const r=ARU.st.room;return r&&r!=="auto"&&ROOMS.some(x=>x[0]===r)?r:deptOf()};
+// oda resimleri: uygulamada Swift data URL olarak gönderir, tarayıcıda dosyadan okunur
+const RM={c:{},w:{},get(id){if(this.c[id])return Promise.resolve(this.c[id]);
+if(!window.NATIVE)return Promise.resolve((window.ARU_ROOMS||"")+"room-"+id+".jpg");
+return new Promise(ok=>{const w=this.w[id]=this.w[id]||[];w.push(ok);if(w.length===1){post({t:"needroom",id});setTimeout(()=>this.got({id,ok:false}),10000)}})},
+got(o){const w=this.w[o.id];if(!w)return;delete this.w[o.id];if(o.ok&&o.data)this.c[o.id]=o.data;w.forEach(f=>f(o.ok?o.data:null))}};
+const MODES=[["sv","Hayatta Kalma","Sonuna kadar hayatta kal!","heart"],["so","Antrenman","Süreli sorularla pratik yap","target"],["ha","Harf Avı","Doğru yazılışı bul, cümleyi kur","search"],["rp","Replik · Diyalog","Sahnedeki konuşmaya sen de katıl","film"],["rc","Replik · Hızlı sahneler","Kısa sahnelerde ne dendiğini yakala","film"]];
+const modeOf=()=>MODES.find(m=>m[0]===ARU.st.mode)||MODES[0];
+function modeBest(id){const b=ARU.st.best,lv=ARU.st.lv;return id==="sv"?b.sv||0:b[(id==="rc"?"rp":id)+"-"+lv]||0}
+const ACH=[["first","İlk adım","İlk oyununu bitir","star",s=>[s.games,1]],["ten","Isınma turu","10 oyun bitir","target",s=>[s.games,10]],["fifty","Maratoncu","50 oyun bitir","trophy",s=>[s.games,50]],
+["sv10","Hayatta kalan","Hayatta Kalma'da 10 doğru","heart",s=>[s.best.sv||0,10]],["sv25","Ölümsüz","Hayatta Kalma'da 25 doğru","crown",s=>[s.best.sv||0,25]],["svb2","Zirve","Hayatta Kalma'da B2'ye çık","star",s=>[s.svTop||0,4]],
+["streak","Seri","Bir oyunda 10 doğru üst üste","target",s=>[s.streak||0,10]],["class","Takım oyuncusu","3 sınıf oyunu bitir","users",s=>[s.ar||0,3]],["win","Sınıf birincisi","Bir sınıf oyununu birinci bitir","crown",s=>[s.wins||0,1]],
+["style","Tarz sahibi","Karakterini oluştur","hanger",s=>[s.av?1:0,1]],["xp","Bilgi küpü","1000 XP topla","bars",s=>[s.xp,1000]]];
+const achDone=s=>ACH.filter(a=>{const[v,g]=a[4](s);return v>=g}).map(a=>a[0]);
+const achNew=()=>achDone(ARU.st).some(id=>!(ARU.st.achSeen||[]).includes(id));
+// renk: vurgu rengi ve üstündeki yazı (açık renkte koyu, koyuda beyaz; büyük kalın yazı için en az 3:1)
+const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+const lumi=h=>{const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)};
+const gxVars=ac=>`--ac:${ac};--on:${1.05/(lumi(ac)+.05)>=3?"#fff":"#0a0d14"};--ac8:${rgba(ac,.8)};--ac5:${rgba(ac,.5)};--ac3:${rgba(ac,.3)};--ac1:${rgba(ac,.14)}`;
+const gxAc=rm=>ataOn()?"#f3f3f1":rm[2];
+const GX={tok:0,home:null,room:""};
+function gxCardHTML(){const m=modeOf();return `<span class="gx-pad">${ai("pad",24)}</span><small>› Oyun Modu ›</small><b>${m[1]}${m[0]==="sv"?"":`<i class="gx-lvb">${ARU.st.lv}</i>`}</b><span class="gx-ms">${m[2]}</span>`}
+function aruHome(){aruLoad();Arena.leave(true);HA.stop();TTS.hush();clearTimeout(Solo.tm);clearTimeout(SVV.tm);
+if(D&&D.program&&ARU.st.prog!==D.program){ARU.st.prog=D.program;aruSave()}
+const s=ARU.st,tok=++GX.tok,rid=roomOf(),rm=ROOMS.find(r=>r[0]===rid);GX.room=rid;if(GX.home){GX.home.dispose();GX.home=null}
+show(`<section class="gx" id="gx" style="${gxVars(gxAc(rm))}" data-room="${rid}"><img class="gx-bg" id="gxbg" alt=""><i class="gx-pf" aria-hidden="true"></i><canvas class="gx-cv" id="gxcv" aria-label="Karakterin. Sürükleyerek çevir, dokununca el sallar."></canvas><div class="gx-sh" aria-hidden="true"></div>
+<div class="gx-ui"><div class="gx-top"><button class="gx-ib gx-gl gx-bk" data-go="hub" aria-label="Arucad Connect ana paneli">${ic("back")}</button>
+<button class="gx-mode gx-gl" id="gxmode" data-aru="gx-modes" aria-label="Oyun modunu değiştir">${gxCardHTML()}</button>
+<div class="gx-row"><button class="gx-ib gx-gl" data-aru="gx-set" aria-label="Ayarlar">${ai("gear",22)}</button><button class="gx-ib gx-gl" data-aru="gx-stats" aria-label="İstatistikler">${ai("bars",22)}</button></div>
+<button class="gx-cls gx-gl" data-aru="gx-cls">${ai("users",20)}<span><b>Sınıflar</b><small>Toplam: ${s.ar||0}</small></span>${ic("chev",16)}</button></div>
+<div class="gx-bw"><!--ata--><div class="gx-bot"><button class="gx-sq gx-gl" data-aru="gx-ach">${ai("trophy",26)}<span>Başarımlar</span>${achNew()?'<i class="gx-dot" aria-label="Yeni başarım"></i>':""}</button>
+<button class="gx-sq gx-gl" data-aru="avatar">${ai("hanger",26)}<span>Karakter Özelleştirme</span>${s.av?"":'<i class="gx-dot" aria-label="Karakterini oluştur"></i>'}</button>
+<button class="gx-go" data-aru="gx-go"><span>Başla</span>${ai("play",24)}</button></div></div></div></section>`,"aru");
+gxBg(rid,tok);
+A3.load().then(()=>{if(tok!==GX.tok||cur!=="aru")return;const A=window.ARU3D;if(!A.Home)return;
+const h=GX.home=new A.Home($("#gxcv"),{accent:gxAc(rm)});h.set(A.normalize(s.av||AV.base("m")));gxLayout();h.start()}).catch(()=>{})}
+// yalnızca hâlâ ekranda olan ve son seçilen odanın resmi yerleşir (geç gelen eski resim yenisinin üstüne yazmaz)
+function gxBg(id,tok){const live=()=>tok===GX.tok&&GX.room===id,fail=()=>{const g=$("#gx");if(live()&&g)g.classList.add("rdy","nobg")};
+RM.get(id).then(src=>{if(!live())return;const im=$("#gxbg");if(!im)return;if(!src)return fail();im.onerror=fail;
+im.onload=()=>{const g=im.parentNode;if(!live()||!g||!g.isConnected)return;gxLayout();im.classList.add("on");g.classList.add("rdy");g.classList.remove("nobg")};im.src=src})}
+// kapak kırpması: oda resmi ekranı doldurur; karakter tuvali aynı ölçek ve kaymayla yerleşir
+function gxLayout(){const g=$("#gx"),im=$("#gxbg");if(!g||!im)return;const W=g.clientWidth,H=g.clientHeight,iw=im.naturalWidth||1200,ih=im.naturalHeight||2000;
+const s=Math.max(W/iw,H/ih),ox=(W-iw*s)/2,oy=(H-ih*s)/2;Object.assign(im.style,{left:ox+"px",top:oy+"px",width:iw*s+"px",height:ih*s+"px"});
+g.style.setProperty("--px",ox+iw*s*.5+"px");g.style.setProperty("--py",oy+ih*s*.76+"px");g.style.setProperty("--pw",iw*s*.674+"px");
+if(GX.home&&!GX.home.disposed)GX.home.layout({s,ox,oy,iw,ih})}
+addEventListener("resize",()=>{if(cur==="aru")gxLayout()});
+// 10 Kasım 09.05 / 11 Kasım 00.00 ana ekran açıkken gelirse düğmelerin rengi de hemen değişir
+function gxTint(){const g=$("#gx"),rm=ROOMS.find(r=>r[0]===GX.room);if(!g||!rm)return;g.setAttribute("style",gxVars(gxAc(rm)));if(GX.home&&!GX.home.disposed)GX.home.theme({accent:gxAc(rm)})}
+function gxTheme(){const rid=roomOf();if(rid===GX.room||cur!=="aru")return;const rm=ROOMS.find(r=>r[0]===rid),g=$("#gx");GX.room=rid;g.setAttribute("style",gxVars(gxAc(rm)));g.dataset.room=rid;
+$("#gxbg").classList.remove("on");gxBg(rid,GX.tok);if(GX.home&&!GX.home.disposed)GX.home.theme({accent:gxAc(rm)})}
+function gxSheet(title,body){gxClose();const el=document.createElement("div");el.className="gx-sht";
+el.innerHTML=`<div class="gx-shb" data-aru="gx-close"></div><div class="gx-shp" role="dialog" aria-modal="true" aria-label="${title}"><div class="gx-shh"><h2>${title}</h2><button class="gx-ib" data-aru="gx-close" aria-label="Kapat">${ic("x")}</button></div><div class="gx-shc">${body}</div></div>`;
+$("#gx").appendChild(el);requestAnimationFrame(()=>el.classList.add("on"))}
+function gxClose(){document.querySelectorAll(".gx-sht").forEach(e=>e.remove())}
+function gxModes(){const cm=modeOf()[0];gxSheet("Oyun Modu",`<div class="gx-ml">${MODES.map(m=>`<button class="gx-mi${m[0]===cm?" on":""}" data-aru="gx-pick" data-m="${m[0]}" aria-pressed="${m[0]===cm}"><span class="gx-mic">${ai(m[3],22)}</span><span><b>${m[1]}</b><small>${m[2]}</small></span><em>${m[0]==="sv"?"rekor":ARU.st.lv}<b>${modeBest(m[0])}</b></em></button>`).join("")}</div>`)}
+function gxSettings(){const s=ARU.st,an=(ROOMS.find(r=>r[0]===deptOf())||ROOMS[0])[1];
+gxSheet("Ayarlar",`<label class="gx-f"><small>Oyuncu adın</small><input id="gxnm" maxlength="20" value="${esc(s.name)}" autocomplete="off" spellcheck="false"></label>
+<small class="gx-l">Seviyen</small>${chips("gxlv",LV.map(([v,l])=>[v,`<b>${v}</b><small>${l}</small>`]),s.lv)}
+<label class="gx-f"><small>Oda</small><select id="gxrm"><option value="auto">Bölümüm (${esc(an)})</option>${ROOMS.map(r=>`<option value="${r[0]}"${s.room===r[0]?" selected":""}>${esc(r[1])}</option>`).join("")}</select></label>
+<p class="gx-note">Oda, öğrenci panelindeki programına göre seçilir. Başka bir bölümün odasını da seçebilirsin. Hayatta Kalma her zaman A1'den başlar.</p>`);
+const n=$("#gxnm");n.onchange=n.onblur=()=>{ARU.st.name=n.value.trim().slice(0,20)||ARU.st.name;aruSave()};
+$("#gxrm").onchange=e=>{ARU.st.room=e.target.value;aruSave();gxTheme()}}
+function gxStats(){const s=ARU.st,b=s.best,lv=s.lv,t=(v,l)=>`<div class="gx-st"><b>${v}</b><small>${l}</small></div>`;
+gxSheet("İstatistikler",`<div class="gx-sg">${t(s.xp,"XP")}${t(s.games,"Oyun")}${t(b.sv||0,"Hayatta Kalma rekoru")}${t(s.streak||0,"En uzun seri")}${t(s.ar||0,"Sınıf oyunu")}${t(s.wins||0,"Sınıf birinciliği")}</div>
+<h3 class="gx-h3">Seviye ${lv} rekorları</h3><div class="gx-sg">${t(b["so-"+lv]||0,"Antrenman")}${t(b["ha-"+lv]||0,"Harf Avı")}${t(b["rp-"+lv]||0,"Replik")}</div><p class="gx-note">${achDone(s).length} / ${ACH.length} başarım açıldı.</p>`)}
+function gxAch(){const s=ARU.st,seen=s.achSeen||[];
+gxSheet("Başarımlar",`<div class="gx-al">${ACH.map(a=>{const[v,g]=a[4](s),ok=v>=g,nw=ok&&!seen.includes(a[0]);return `<div class="gx-ai${ok?" ok":""}"><span class="gx-aic">${ai(a[3],22)}</span><span><b>${a[1]}${nw?' <i class="gx-new">Yeni</i>':""}</b><small>${a[2]}</small><i class="gx-bar"><i style="width:${Math.round(Math.min(1,v/g)*100)}%"></i></i></span><em>${ok?ic("ok",18):`${Math.min(v,g)}/${g}`}</em></div>`}).join("")}</div>`);
+s.achSeen=achDone(s);aruSave();const d=$('[data-aru="gx-ach"] .gx-dot');if(d)d.remove()}
+function gxClasses(){const s=ARU.st;gxSheet("Sınıflar",`<p class="gx-note">Sınıfça canlı yarışma: sınıf kur, öğrenciler kodla katılsın. Oyunu kurucu seçer: bilgi yarışması ya da Harf Avı.</p>
+<div class="gx-two"><button class="gx-big" data-aru="create">${ai("crown",26)}<b>Sınıf kur</b><small>Kodu sen dağıt</small></button><button class="gx-big" data-aru="join">${ai("users",26)}<b>Sınıfa katıl</b><small>Kodu gir, yarış</small></button></div>
+<p class="gx-note">${s.ar||0} sınıf oyunu · ${s.wins||0} birincilik</p>`)}
+function gxGo(){const m=modeOf()[0];if(m==="so")return soloSetup();if(m==="ha")return haSetup();if(m==="rp")return replikStart("dlg");if(m==="rc")return replikStart("clip");return SVV.start()}
+
+// ---------- Hayatta Kalma: 3 can; her 5 doğruda seviye A1'den B2'ye çıkar; canlar bitene kadar ----------
+const SVV={LV:["A1","A2","B1","B2"],T:15};
+const svKey=q=>q.q+"|"+q.o.join("|");
+const svHearts=(n,hit)=>[0,1,2].map(i=>`<i class="${i<n?"on":""}${hit&&i===n?" hit":""}">${ai("heart",16)}</i>`).join("");
+const svTop=()=>topBar("Hayatta Kalma",`<span class="svh" id="svh" aria-label="${SVV.lives} can">${svHearts(SVV.lives)}</span>Seviye ${SVV.lv} · ${SVV.ok} doğru`);
+SVV.start=function(){TTS.hush();Object.assign(this,{lives:3,ok:0,n:0,streak:0,maxS:0,seen:new Set(),qs:[],lv:"A1",q:null});this.next()};
+SVV.draw=function(){const lv=this.LV[Math.min(3,Math.floor(this.ok/5))];
+if(lv!==this.lv||!this.qs.length){this.lv=lv;const qs=pick(lv,12,["g","v","r","p"]),f=qs.filter(q=>!this.seen.has(svKey(q)));this.qs=f.length?f:qs}
+const q=this.qs.shift();this.seen.add(svKey(q));return q};
+SVV.next=function(){clearTimeout(this.tm);TTS.hush();if(this.lives<=0)return svEnd();const q=this.q=this.draw();this.lock=false;this.n++;
+show(`${svTop()}${timerBar(this.T)}<section class="aq">${kindTag(q)}${qPic(q)}<h2 class="aq-q">${esc(q.q)}</h2>${qTiles(q)}<div class="afb" id="afb"></div></section>`,"aru-q");
+this.t0=performance.now();this.fb=$("#afb");document.querySelectorAll(".at").forEach(b=>b.onclick=()=>this.answer(+b.dataset.a));
+this.tm=setTimeout(()=>this.answer(-1),this.T*1000)};
+SVV.answer=function(i){if(this.lock||!this.fb||!this.fb.isConnected)return;this.lock=true;clearTimeout(this.tm);const q=this.q,ok=i===q.c;
+if(ok){this.ok++;this.streak++;this.maxS=Math.max(this.maxS,this.streak)}else{this.lives--;this.streak=0}
+document.querySelectorAll(".at").forEach((b,j)=>{b.disabled=true;b.classList.add(j===q.c?"aok":j===i?"ano":"dim")});
+const tb=$(".tbar i");if(tb)tb.style.animationPlayState="paused";
+const hs=$("#svh");if(hs){hs.innerHTML=svHearts(this.lives,!ok);hs.setAttribute("aria-label",this.lives+" can")}
+const up=ok&&this.ok%5===0&&this.ok<=15;
+this.fb.innerHTML=`<div class="fbx ${ok?"fy":"fn"}"><b>${ok?"Doğru!":i<0?"Süre doldu · 1 can gitti":"Yanlış · 1 can gitti"}</b>${up?`<span>Seviye atladın: ${this.LV[this.ok/5]}</span>`:this.streak>1?`<span>${this.streak} doğru üst üste</span>`:""}${q.x?`<p>${esc(q.x)}</p>`:""}</div><button class="ab ab-y ab-w" data-aru="sv-next">${this.lives>0?"Sonraki soru":"Sonuç"}</button>`};
+function svEnd(){const S=SVV,st=ARU.st,li=Math.min(3,Math.floor(S.ok/5)),xp=S.ok*3+li*5,rec=S.ok>(st.best.sv||0);
+st.svTop=Math.max(st.svTop||0,li+1);st.streak=Math.max(st.streak||0,S.maxS);aruGain(xp,"sv",S.ok);
+show(`${topBar("Hayatta Kalma","Oyun bitti")}<section class="aend"><p class="ey">${rec?"Yeni rekor!":"Sonuç"}</p><h2 class="sf">${S.ok} <em>doğru</em></h2><p>${S.n} soru · ulaştığın seviye ${S.LV[li]} · rekorun ${st.best.sv||0} · +${xp} XP</p><div class="am-b"><button class="ab ab-y" data-aru="sv">Tekrar</button><button class="ab ab-o" data-aru="home">Arugame</button></div></section>`,"aru-end")}
 
 document.addEventListener("click",e=>{const b=e.target.closest("[data-aru]");if(!b)return;const a=b.dataset.aru;
 if(a==="home")return aruHome();
+if(a==="gx-modes")return gxModes();
+if(a==="gx-pick"){ARU.st.mode=b.dataset.m;aruSave();gxClose();const c=$("#gxmode");if(c)c.innerHTML=gxCardHTML();return}
+if(a==="gx-set")return gxSettings();
+if(a==="gx-stats")return gxStats();
+if(a==="gx-ach")return gxAch();
+if(a==="gx-cls")return gxClasses();
+if(a==="gx-close")return gxClose();
+if(a==="gx-go")return gxGo();
+if(a==="sv")return SVV.start();
+if(a==="sv-next")return SVV.next();
 if(a==="solo")return soloSetup();
 if(a==="solo-go")return soloStart();
 if(a==="replik"||a==="rp-dlg")return replikStart("dlg");
@@ -2974,12 +3209,12 @@ show(`${topBar("Antrenman",`Soru ${this.i+1} / ${this.qs.length} · ${this.score
 this.t0=performance.now();if(q.say)TTS.say(q.say,q.f,false);
 document.querySelectorAll(".at").forEach(b=>b.onclick=()=>this.answer(+b.dataset.a));
 const l=$("[data-aru=so-say]");if(l)l.onclick=e=>{e.stopPropagation();TTS.say(q.say,q.f,true)};
-this.tm=setTimeout(()=>this.answer(-1),this.T*1000)};
-Solo.answer=function(i){if(this.lock)return;this.lock=true;clearTimeout(this.tm);const q=this.qs[this.i],ok=i===q.c,t=performance.now()-this.t0;
-let pts=0;if(ok){this.streak++;this.ok++;pts=Math.round(1000*(1-Math.min(t,this.T*1000)/(this.T*1000)/2))+Math.min(this.streak-1,5)*100}else this.streak=0;this.score+=pts;
+this.fb=$("#afb");this.tm=setTimeout(()=>this.answer(-1),this.T*1000)};
+Solo.answer=function(i){if(this.lock||!this.fb||!this.fb.isConnected)return;this.lock=true;clearTimeout(this.tm);const q=this.qs[this.i],ok=i===q.c,t=performance.now()-this.t0;
+let pts=0;if(ok){this.streak++;this.ok++;ARU.st.streak=Math.max(ARU.st.streak||0,this.streak);pts=Math.round(1000*(1-Math.min(t,this.T*1000)/(this.T*1000)/2))+Math.min(this.streak-1,5)*100}else this.streak=0;this.score+=pts;
 document.querySelectorAll(".at").forEach((b,j)=>{b.disabled=true;b.classList.add(j===q.c?"aok":j===i?"ano":"dim")});
 const tb=$(".tbar i");if(tb)tb.style.animationPlayState="paused";
-$("#afb").innerHTML=`<div class="fbx ${ok?"fy":"fn"}"><b>${ok?`Doğru! +${pts}`:i<0?"Süre doldu":"Yanlış"}</b>${this.streak>1?`<span>${this.streak} doğru üst üste</span>`:""}${q.x?`<p>${esc(q.x)}</p>`:""}</div><button class="ab ab-y ab-w" data-aru="so-next">${this.i+1<this.qs.length?"Sonraki soru":"Sonuç"}</button>`};
+this.fb.innerHTML=`<div class="fbx ${ok?"fy":"fn"}"><b>${ok?`Doğru! +${pts}`:i<0?"Süre doldu":"Yanlış"}</b>${this.streak>1?`<span>${this.streak} doğru üst üste</span>`:""}${q.x?`<p>${esc(q.x)}</p>`:""}</div><button class="ab ab-y ab-w" data-aru="so-next">${this.i+1<this.qs.length?"Sonraki soru":"Sonuç"}</button>`};
 function soloEnd(){const S=Solo,xp=Math.round(S.score/100)+S.ok*2;aruGain(xp,"so-"+S.lv,S.score);
 show(`${topBar("Antrenman","Bitti")}<section class="aend"><p class="ey">Sonuç</p><h2 class="sf">${S.score} <em>puan</em></h2><p>${S.qs.length} sorudan ${S.ok} doğru · +${xp} XP</p><div class="am-b"><button class="ab ab-y" data-aru="solo">Tekrar</button><button class="ab ab-o" data-aru="home">Arugame</button></div></section>`,"aru-end")}
 
@@ -3287,7 +3522,7 @@ const bars=admin()&&Object.keys(m.c).length===1?`<div class="adist">${d.map((v,i
 const me=r?`<div class="fbx ${r.ok?"fy":"fn"} big"><b>${r.ok?`Doğru! +${r.pts}`:r.ans<0?"Süre doldu":"Yanlış"}</b><span>${r.score} puan · ${r.rank}. sıradasın${r.streak>1?` · ${r.streak} doğru üst üste`:""}</span>${m.x[k]?`<p>${esc(m.x[k])}</p>`:""}</div>`:`<p class="hint">Doğru cevap: <b>${"ABCD"[c]}</b>${m.x[k]?` · ${esc(m.x[k])}`:""}</p>`;
 show(`${topBar("Arena",`Soru ${m.n+1} / ${m.total} · sonuç`)}<section class="aq">${me}${bars}<h3 class="sh2 sf">Sıralama</h3>${top}${isHost()?`<button class="ab ab-y ab-w" data-aru="next">${m.n+1<m.total?"Sonraki soru":"Sonuçları göster"}</button>`:`<p class="hint">Kurucu bir sonraki soruyu açacak.</p>`}</section>`,"aru-r")}
 function arenaEnd(m){const rk=m.rank||[],me=Arena.me?rk.findIndex(p=>p.id===Arena.me.id):-1;
-if(me>=0){const p=rk[me];aruGain(Math.round(p.score/100)+5,"ar",p.score)}
+if(me>=0){const p=rk[me],key=rk.map(x=>x.id+":"+x.score).join();if(ARU.arEnd!==key){ARU.arEnd=key;ARU.st.ar=(ARU.st.ar||0)+1;if(me===0&&rk.length>1)ARU.st.wins=(ARU.st.wins||0)+1;aruGain(Math.round(p.score/100)+5,"ar",p.score)}}
 const pod=[1,0,2].map(i=>rk[i]?`<div class="pd p${i+1}"><span class="pn">${esc(rk[i].name)}</span><b>${rk[i].score}</b><div class="pb">${i===0?ai("crown",22):""}<i>${i+1}</i></div></div>`:"<div class=\"pd\"></div>").join("");
 show(`${topBar("Arena","Oyun bitti")}<section class="aend"><p class="ey">Kazananlar</p><div class="podium">${pod}</div>${me>=0?`<p>${me+1}. oldun · ${rk[me].score} puan</p>`:""}
 <ol class="atop">${rk.map((p,i)=>`<li${Arena.me&&p.id===Arena.me.id?' class="me"':""}><span>${i+1}</span>${esc(p.name)}<small>${p.lv}</small><b>${p.score}</b></li>`).join("")}</ol>
@@ -3311,12 +3546,12 @@ const ataKey=u=>Object.keys(RD).find(k=>RD[k]===u)||"";
 const ATA_SWAP=["hand","cover","hall","fig"];
 const ataSrc=(k,u)=>k&&ATA_SWAP.includes(k)&&ataOn()?ATA_HALF:u;
 const ATA_BN=`<section class="ata-bn" aria-label="10 Kasım"><div class="ata-ph" role="img" aria-label="Mustafa Kemal Atatürk"></div><div><p class="ata-k">10 Kasım 1938 · 09.05</p><h2>Saygı, sevgi ve özlemle anıyoruz</h2><blockquote>“Benim naçiz vücudum elbet bir gün toprak olacaktır, fakat Türkiye Cumhuriyeti ilelebet payidar kalacaktır.”</blockquote><p class="ata-s">Mustafa Kemal Atatürk (1881 – 1938)</p></div></section>`;
-function ataWrap(h,t){if(!["hub","home","login","aru"].includes(t))return h;const k=t==="login"?"</section>":"</header>",i=h.indexOf(k);return i<0?ATA_BN+h:h.slice(0,i+k.length)+ATA_BN+h.slice(i+k.length)}
+function ataWrap(h,t){if(!["hub","home","login","aru"].includes(t))return h;const m=h.indexOf("<!--ata-->");if(m>=0)return h.slice(0,m)+ATA_BN+h.slice(m);const k=t==="login"?"</section>":"</header>",i=h.indexOf(k);return i<0?ATA_BN+h:h.slice(0,i+k.length)+ATA_BN+h.slice(i+k.length)}
 let ATA=null,ataQuiet=false;
 function ataApply(){const on=ataOn();
 if(on!==ATA){ATA=on;document.documentElement.classList.toggle("ata",on);
 document.querySelectorAll("img.art[data-k]").forEach(i=>{const k=i.dataset.k;if(RD[k]&&ATA_SWAP.includes(k))i.src=on?ATA_HALF:RD[k]});
-post({t:"icon",ata:on});if(!on)ataQuiet=false}
+post({t:"icon",ata:on});if(!on)ataQuiet=false;if(cur==="aru")gxTint()}
 ataSilence()}
 // 09.05'te (o bir dakika boyunca) saygı duruşu ekranı
 function ataSilence(){const d=new Date(),want=ATA&&!ataQuiet&&d.getHours()===9&&d.getMinutes()===5,el=document.getElementById("ata-sd");

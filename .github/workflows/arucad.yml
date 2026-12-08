@@ -59,6 +59,10 @@ jobs:
           APP=build/Release-iphoneos/Arucad.app
           ls -la "$APP"
           /usr/libexec/PlistBuddy -c Print "$APP/Info.plist"
+          # 3B modül ve bölüm odaları paketin içinde olmalı (yoksa ana ekran sessizce yedek platforma düşer)
+          test -f "$APP/aru3d.js" || { echo "eksik: aru3d.js"; exit 1; }
+          for f in Resources/room-*.jpg; do test -f "$APP/$(basename "$f")" || { echo "eksik: $(basename "$f")"; exit 1; }; done
+          echo "oda resimleri: $(ls "$APP"/room-*.jpg | wc -l)"
 
       - name: .ipa paketle
         shell: bash

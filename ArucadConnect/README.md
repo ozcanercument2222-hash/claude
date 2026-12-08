@@ -5,6 +5,7 @@ dersler, notlar, program, sosyal transkript...) geçersin.
 
 - `Sources/ArucadApp.swift`: uygulamanın tamamı (SwiftUI + WKWebView; tasarım, oyunlar ve çizimler dosyanın içinde gömülü).
 - `Resources/Assets.xcassets`: uygulama simgesi (ARUCAD amblemi).
+- `Resources/room-*.jpg`: Arugame ana ekranının bölüm odaları (aşağıda "Bölüm odaları").
 - `Resources/aru3d.js`: Arugame'in 3B modülü (three.js ve karakter modeli tek dosyada, yaklaşık 2,2 MB). Karakter ekranı
   ya da Arena'nın sınıfı ilk açıldığında yüklenir. `web3d/` içinden üretilir; elle düzenlenmez (aşağıda "3B modül").
 - `tools/harfavi.py`: Harf Avı'nın hatalı yazım kutularını üretir (dosyanın başında nasıl çalıştırıldığı yazar).
@@ -48,6 +49,21 @@ Tamamı uygulamanın içindedir, internetsiz çalışır (online Arena hariç). 
   türetilen bir karakter verilir). Tahtada sınıf kodu ve seçilen oyun yazar. Biri katılınca öğretmen el sallar, çıkanın
   sırası boşalır. En çok 16 sıra gösterilir; fazlası "+N öğrenci" diye yazar. Oyun başlayınca 3B sahne kapanır (pil ve
   ısınma için), bekleme ekranına dönülünce yeniden kurulur. iOS'ta "Hareketi Azalt" açıksa sahne kıpırdamaz.
+- **Ana ekran (8.4):** Oyun tarzı ana ekran. Karakterin, okuduğun bölümün odasında ışıklı bir platformun üstünde durur
+  (dokununca el sallar). Oda, OIBS'teki programından kendiliğinden seçilir: 16 lisans bölümünün her birinin odası var
+  (Arkeoloji, Film Tasarımı ve Yönetimi, Fotoğraf, Plastik Sanatlar, Seramik, Tekstil ve Moda Tasarımı, Endüstriyel
+  Tasarım, Mimarlık, İç Mimarlık ve Çevre Tasarımı, Kentsel Tasarım ve Peyzaj Mimarlığı, Yeni Medya ve İletişim, Dijital
+  Oyun Tasarımı, Görsel İletişim Tasarımı, Modern Dans, Oyunculuk, Ses Sanatları Tasarımı). Program tanınmazsa fakülteye
+  göre, o da olmazsa Arugame lobisi açılır. Düğmelerin rengi odayla değişir. Ayarlar'dan başka bir oda seçilebilir.
+  - Sol üstteki kart oyun modunu seçer: Hayatta Kalma, Antrenman, Harf Avı, Replik · Diyalog, Replik · Hızlı sahneler.
+    **Başla** seçili modu açar.
+  - Sağ üstte ayarlar (oyuncu adı, seviye, oda), istatistikler ve **Sınıflar** (Arena: sınıf aç / katıl; bitirilen sınıf
+    oyunlarının sayısı).
+  - Altta **Başarımlar** (11 başarım; yeni açılan varsa kırmızı nokta) ve **Karakter Özelleştirme** (karakter yoksa
+    kırmızı nokta). Mağaza yok.
+  - Oda resmi yüklenemezse karakter çizilmiş bir platformun üstünde durur.
+- **Hayatta Kalma (8.4):** 3 can. Her soruya 15 saniye; yanlış cevapta ya da süre dolunca bir can gider. A1'den başlar,
+  her 5 doğruda bir seviye yükselir (B2'ye kadar). Canlar bitince oyun biter; rekor ve ulaşılan en yüksek seviye saklanır.
 
 ## Online Arena için Firebase (isteğe bağlı)
 
@@ -104,6 +120,20 @@ Anma simgesi ve logosu kullanıcının verdiği çizimdir.
 - `build.mjs`: `npm ci` ardından `node build.mjs --release` → `Resources/aru3d.js` (model sıkıştırılıp içine gömülür).
   `node build.mjs` tarayıcıda denemek için `out/` altına yazar; `dev/*.html` sayfaları onu açar.
 
+### Bölüm odaları (8.4)
+
+`blender/rooms.py` ana ekranın 17 odasını (16 bölüm + lobi) Blender'ın Python modülüyle (bpy 5.3, arayüzsüz) Cycles'la
+çizer. Odaların hepsi aynı kamerayla çekilir; ortadaki platform resmin içindedir ve canlı karakter (three.js) tam onun
+üstüne oturur. Resim 1200×2000 dikeydir; telefonda yanlar, iPad'de üst ve alt kırpılır. PNG çıktı JPEG'e (kalite 84,
+progressive) çevrilip `Resources/room-<oda>.jpg` olarak konur; uygulama yalnızca açılan odanın resmini yükler.
+
+```
+python3 rooms.py --room ses --out room-ses.png --w 1200 --h 2000 --samples 96   # 4 çekirdekte oda başına ~4-6 dk
+```
+
+Odalardaki yazılar Inter yazı tipiyle (SIL Open Font License) çizilir; yazı tipi uygulamaya girmez, yalnızca resimlerin
+içinde görünür.
+
 three.js ve meshoptimizer MIT lisanslıdır; lisans metinleri `Resources/THIRD_PARTY_LICENSES.txt` içindedir (uygulamaya
 da girer). Karakter modeli ve sınıf sahnesi bu proje için koddan üretildi.
 
@@ -116,7 +146,8 @@ okulun izni gerekir. Arugame'deki kişiler ve sahneler uygulamanın kendi çizim
 ## Gizlilik
 
 Kullanıcı adı yalnızca bu telefonun Keychain'inde durur. Şifre telefona yazılmaz; girişte doğrudan okulun sitesine
-gönderilir. Arugame ilerlemen (XP, en iyi skorlar) ve karakterin yalnızca telefonda tutulur. Arena'da odadakilere yalnızca
+gönderilir. Arugame ilerlemen (XP, en iyi skorlar, başarımlar) ve karakterin yalnızca telefonda tutulur. Bölüm odası, girişte
+okul sitesinden zaten gelen program adından telefonda seçilir; bunun için hiçbir yere bilgi gönderilmez. Arena'da odadakilere yalnızca
 oyuncu adın, seviyen, karakterinin görünüşü (cinsiyet, ten, saç, göz rengi, kıyafet seçimi) ve cevapların gider; Online
 Arena'da bunlar oda süresince Firebase'de durur.
 

@@ -1,4 +1,5 @@
-// ARU3D: three.js side of Arugame: the character creator (Stage) and the Arena lobby classroom (Classroom).
+// ARU3D: three.js side of Arugame: the home screen character (Home), the character creator (Stage) and the
+// Arena lobby classroom (Classroom).
 // Bundled by build.mjs into one IIFE (three subset + meshopt decoder + the character GLB as base64)
 // that the app injects on demand. Exposes window.ARU3D.
 import {
@@ -423,6 +424,161 @@ export class Stage {
     this.stop();
     this.renderer.dispose();
     this.renderer.forceContextLoss();    // iOS allows only a few live WebGL contexts per page
+  }
+}
+
+// ------------------------------------------------------------------ home screen
+// The live character standing on the platform baked into a pre-rendered department room (blender/rooms.py).
+// The room image and this canvas share the Blender camera and the same cover crop, so the feet stay on the baked
+// platform at any screen size. The canvas covers only the box around the character, and the idle loop runs at
+// 30 fps: on a 3x phone that is about half a megapixel a frame at pixel ratio 2.
+export const HOME_CAM = { fov: 45, pos: [0, 0.573, 2.388], at: [0, 0.54961, 1.38827] };
+export const HOME_BOX = [0.2, 0.15, 0.8, 0.86];     // canvas box as fractions of the room image (x0, y0, x1, y1)
+
+export class Home {
+  constructor(canvas, theme = {}) {
+    this.canvas = canvas;
+    const r = (this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true }));
+    r.toneMapping = NeutralToneMapping;
+    r.setClearColor(0x000000, 0);
+    const s = (this.scene = new Scene());
+    const pm = new PMREMGenerator(r);
+    s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    pm.dispose();
+    s.environmentIntensity = 0.32;
+    this.key = new DirectionalLight('#fff2e4', 1.9);
+    this.key.position.set(-1.3, 2.3, 2.5);
+    this.fill = new DirectionalLight('#e6ecff', 0.45);
+    this.fill.position.set(1.7, 0.8, 2.2);
+    this.rimL = new DirectionalLight('#ffffff', 3.0);
+    this.rimL.position.set(-2.0, 1.4, -1.7);
+    this.rimR = new DirectionalLight('#ffffff', 3.4);
+    this.rimR.position.set(2.0, 1.6, -1.8);
+    this.under = new DirectionalLight('#ffffff', 0.5);   // the platform ring lighting the shoes from below
+    this.under.position.set(0, -1, 1.2);
+    this.hemi = new HemisphereLight('#a9c1ff', '#0a0f1c', 0.3);
+    s.add(this.key, this.fill, this.rimL, this.rimR, this.under, this.hemi);
+    const shadow = new Mesh(new PlaneGeometry(0.6, 0.4), new MeshBasicMaterial({
+      map: radialTexture([[0, 'rgba(0,0,0,0.66)'], [0.42, 'rgba(0,0,0,0.32)'], [1, 'rgba(0,0,0,0)']]),
+      transparent: true, depthWrite: false,
+    }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.001;
+    s.add(shadow);
+    this.cam = new PerspectiveCamera(HOME_CAM.fov, 0.6, 0.05, 30);
+    this.cam.position.set(...HOME_CAM.pos);
+    this.cam.lookAt(new Vector3(...HOME_CAM.at));
+    this.yaw = -0.22;
+    this.yawTo = this.yaw;
+    this.still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.t0 = performance.now();
+    this.waveAt = 0;
+    this.n = 0;
+    this.avatar = null;
+    this.theme(theme);
+    this.bindDrag();
+  }
+
+  // theme: { accent, rim, key, sky, ground, env } as CSS colours / numbers; missing keys keep their value
+  theme(t) {
+    const a = t.accent || '#4aa3ff';
+    this.rimL.color.set(t.rim || a);
+    this.rimR.color.set(t.rim2 || t.rim || a);
+    this.under.color.set(a);
+    if (t.key) this.key.color.set(t.key);
+    this.hemi.color.set(t.sky || a).lerp(new Color('#ffffff'), 0.55);
+    this.hemi.groundColor.set(t.ground || '#0a0f1c');
+    if (t.env != null) this.scene.environmentIntensity = t.env;
+    this.render();
+  }
+
+  // crop: how the panel placed the room image: scale s, offset (ox, oy) in CSS px, natural size iw x ih
+  layout(crop) {
+    const { s, ox, oy, iw, ih } = crop;
+    const [x0, y0, x1, y1] = HOME_BOX;
+    const bx = x0 * iw, by = y0 * ih, bw = (x1 - x0) * iw, bh = (y1 - y0) * ih;
+    const st = this.canvas.style;
+    st.left = `${ox + bx * s}px`;
+    st.top = `${oy + by * s}px`;
+    st.width = `${bw * s}px`;
+    st.height = `${bh * s}px`;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(bw * s, bh * s, false);
+    this.cam.aspect = iw / ih;
+    this.cam.setViewOffset(iw, ih, bx, by, bw, bh);
+    this.render();
+  }
+
+  set(cfg) {
+    if (!this.avatar) {
+      this.avatar = new Avatar();
+      this.avatar.wavePrep();
+      this.scene.add(this.avatar.root);
+    }
+    const c = this.avatar.set(cfg);
+    this.render();
+    return c;
+  }
+
+  wave() { this.waveAt = performance.now(); }
+
+  bindDrag() {
+    let x0 = null, moved = 0;
+    const el = this.canvas;
+    el.style.touchAction = 'none';
+    el.addEventListener('pointerdown', (e) => { x0 = e.clientX; moved = 0; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', (e) => {
+      if (x0 === null) return;
+      moved += Math.abs(e.clientX - x0);
+      this.yawTo += (e.clientX - x0) * 0.012;
+      this.yaw = this.yawTo;
+      x0 = e.clientX;
+    });
+    const up = () => {
+      if (x0 !== null && moved < 6) this.wave();       // a tap: the character waves back
+      x0 = null;
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', () => { x0 = null; });
+  }
+
+  frame(now) {
+    const t = (now - this.t0) / 1000;
+    this.yaw += (this.yawTo - this.yaw) * 0.18;
+    const a = this.avatar;
+    if (a) {
+      if (!this.still) a.idle(t);
+      const wt = this.waveAt ? (now - this.waveAt) / 1000 : 9;
+      if (wt < 2.2) a.wave(Math.min(1, wt / 0.3, (2.2 - wt) / 0.4), t);
+      a.root.rotation.y = this.yaw;
+    }
+    this.renderer.render(this.scene, this.cam);
+  }
+
+  render() { if (!this.disposed) this.frame(performance.now()); }
+
+  start() {
+    if (this.running || this.disposed) return;
+    this.running = true;
+    const loop = (now) => {
+      if (!this.running) return;
+      if (!this.canvas.isConnected) { this.dispose(); return; }
+      const busy = Math.abs(this.yawTo - this.yaw) > 0.002 || (this.waveAt && now - this.waveAt < 2300);
+      if (busy || (!this.still && (this.n++ & 1) === 0)) this.frame(now);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+
+  stop() { this.running = false; }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.stop();
+    if (this.avatar) this.avatar.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
   }
 }
 
@@ -985,6 +1141,6 @@ export class Classroom {
 
 function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
 
-const ARU3D = { ready, OPTIONS, DEFAULT, HAIRS, FITS, normalize, auto, Stage, Classroom, thumbs, portrait, version: 2 };
+const ARU3D = { ready, OPTIONS, DEFAULT, HAIRS, FITS, normalize, auto, Stage, Classroom, Home, HOME_CAM, HOME_BOX, thumbs, portrait, version: 3 };
 window.ARU3D = ARU3D;
 export default ARU3D;
