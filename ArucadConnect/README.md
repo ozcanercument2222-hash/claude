@@ -5,6 +5,9 @@ dersler, notlar, program, sosyal transkript...) geçersin.
 
 - `Sources/ArucadApp.swift`: uygulamanın tamamı (SwiftUI + WKWebView; tasarım, oyunlar ve çizimler dosyanın içinde gömülü).
 - `Resources/Assets.xcassets`: uygulama simgesi (ARUCAD amblemi).
+- `Resources/aru3d.js`: Arugame'in 3B modülü (three.js ve karakter modeli tek dosyada, yaklaşık 2,2 MB). Karakter ekranı
+  ya da Arena'nın sınıfı ilk açıldığında yüklenir. `web3d/` içinden üretilir; elle düzenlenmez (aşağıda "3B modül").
+- `tools/harfavi.py`: Harf Avı'nın hatalı yazım kutularını üretir (dosyanın başında nasıl çalıştırıldığı yazar).
 - `Supporting/Info.plist`: yerel ağ izni metni ve Bonjour servisi (Arena'nın sınıf içi modu için).
 - `project.yml`: XcodeGen proje tanımı. Mac'te `brew install xcodegen && xcodegen generate` ile `Arucad.xcodeproj` oluşur.
 - Deponun kökündeki `.github/workflows/arucad.yml`: GitHub Actions'ta macOS üzerinde imzasız `ArucadConnect.ipa` derler
@@ -32,6 +35,19 @@ Tamamı uygulamanın içindedir, internetsiz çalışır (online Arena hariç). 
 - **Arena (Kahoot tarzı):** Kurucu oda açar (oyuncu olarak katılır ya da yalnız yönetir); herkes kendi seviyesinde ya da
   karışık sorular; soru sayısı, süre ve türler ayarlanır. Bağlantı: *Sınıf içi* (aynı ortamdaki telefonlar, internetsiz,
   en çok 7 oyuncu + kurucu) ya da *Online* (Firebase, aşağıda).
+- **Harf Avı (8.3):** Ortak bir İngilizce cümle (ör. *How old are you?*) kelime kelime kurulur. Her kelime için 12 kutu
+  çıkar: biri doğru yazım, ötekiler harfleri karışmış yazımlar (*love* için *ovel*, *lvoe* gibi). Seviye yükseldikçe
+  ayırt etmesi zor olanlar (yalnızca iki harfin yeri değişmiş) artar. Doğru kutu, ne kadar çabuk bulunduysa 100–500
+  puan; yanlış kutu −50. Her kelimenin süresi vardır (15–60 sn); süre dolarsa kelime kendiliğinden yerine oturur,
+  kırmızıyla işaretlenir ve −150 puan. Seviye başına 30 cümle. Tek başına ya da Arena'da sınıfça oynanır: sınıfta herkes
+  aynı cümleyi çözer, öğretmen canlı sıralamayı görür, sonunda kürsü çıkar.
+- **Karakter (8.3):** "Karakterini oluştur" ekranında 3B bir karakter yapılır: cinsiyet, ten rengi, saç modeli ve rengi,
+  göz rengi, kıyafet. Önizleme parmakla çevrilir. Seçim telefonda saklanır; Arena'daki sınıfta bu karakterle oturursun.
+- **Sınıf (8.3, Arena bekleme ekranı):** Oda açılınca üstü açık 3B bir sınıf kurulur. Öğretmen (odayı kuran) tahtanın
+  yanında ayakta durur; katılan her öğrenci kendi karakteriyle bir sıraya oturur (karakter yapmamış olana adından
+  türetilen bir karakter verilir). Tahtada sınıf kodu ve seçilen oyun yazar. Biri katılınca öğretmen el sallar, çıkanın
+  sırası boşalır. En çok 16 sıra gösterilir; fazlası "+N öğrenci" diye yazar. Oyun başlayınca 3B sahne kapanır (pil ve
+  ısınma için), bekleme ekranına dönülünce yeniden kurulur. iOS'ta "Hareketi Azalt" açıksa sahne kıpırdamaz.
 
 ## Online Arena için Firebase (isteğe bağlı)
 
@@ -79,6 +95,18 @@ sayfanın verisi gösterilmez; uygulama bekler, sayfa 15 saniyede gelmezse "okun
 Portre: Mustafa Kemal Atatürk, 1930'lar. Wikimedia Commons, dosya "Ataturk1930s.jpg", lisans: kamu malı (PD-Turkey).
 Anma simgesi ve logosu kullanıcının verdiği çizimdir.
 
+## 3B modül (karakter ve sınıf)
+
+`web3d/` klasöründe:
+- `blender/chibi.py`: karakter modelini Blender'ın Python modülüyle (bpy 5.3, arayüzsüz) baştan üretir: baş ve yüz,
+  saç modelleri, kıyafetler, iskelet ve ağırlıklar. `out/chibi_raw.glb` yazar. Tasarım notları: `blender/BRIEF.md`.
+- `src/aru3d.js`: three.js tarafı: karakter önizlemesi (`Stage`) ve sınıf sahnesi (`Classroom`).
+- `build.mjs`: `npm ci` ardından `node build.mjs --release` → `Resources/aru3d.js` (model sıkıştırılıp içine gömülür).
+  `node build.mjs` tarayıcıda denemek için `out/` altına yazar; `dev/*.html` sayfaları onu açar.
+
+three.js ve meshoptimizer MIT lisanslıdır; lisans metinleri `Resources/THIRD_PARTY_LICENSES.txt` içindedir (uygulamaya
+da girer). Karakter modeli ve sınıf sahnesi bu proje için koddan üretildi.
+
 ## Görseller
 
 Giriş, ana panel ve öğrenci panelindeki sanat eserleri The Arkın Rodin Collection'ın (ARUCAD) fotoğraflarıdır;
@@ -88,8 +116,9 @@ okulun izni gerekir. Arugame'deki kişiler ve sahneler uygulamanın kendi çizim
 ## Gizlilik
 
 Kullanıcı adı yalnızca bu telefonun Keychain'inde durur. Şifre telefona yazılmaz; girişte doğrudan okulun sitesine
-gönderilir. Arugame ilerlemen (XP, en iyi skorlar) yalnızca telefonda tutulur. Online Arena'da yalnızca oyuncu adın, seviyen ve
-cevapların oda süresince Firebase'e gider.
+gönderilir. Arugame ilerlemen (XP, en iyi skorlar) ve karakterin yalnızca telefonda tutulur. Arena'da odadakilere yalnızca
+oyuncu adın, seviyen, karakterinin görünüşü (cinsiyet, ten, saç, göz rengi, kıyafet seçimi) ve cevapların gider; Online
+Arena'da bunlar oda süresince Firebase'de durur.
 
 İmzasız .ipa telefona Sideloadly / AltStore gibi kendi Apple kimliğinle imzalayan bir araçla ya da Apple geliştirici
 sertifikanla yüklenir.

@@ -274,6 +274,15 @@ final class Bridge: NSObject, ObservableObject, WKScriptMessageHandler, WKNaviga
             else if op == "join" { room.join(code: code, name: name) }
             else if op == "send", let data = d["data"] { room.send(data) }
             else if op == "stop" { room.stop() }
+        case "need3d":                                          // karakter ekranı: 3B modül ilk açılışta yüklenir
+            guard let u = Bundle.main.url(forResource: "aru3d", withExtension: "js"),
+                  let js = try? String(contentsOf: u, encoding: .utf8) else {
+                send(["k": "3d", "ok": false, "msg": "3B modül uygulamada yok"])
+                break
+            }
+            panel.evaluateJavaScript(js) { [weak self] _, err in
+                self?.send(["k": "3d", "ok": err == nil, "msg": err?.localizedDescription ?? ""])
+            }
         default: break
         }
     }
@@ -699,7 +708,15 @@ main{max-width:560px;margin:0 auto;padding:18px 16px calc(110px + env(safe-area-
 .ax .art{object-position:50% 32%}
 .apf{margin:0 0 14px;padding:16px;border:1px solid var(--ln);border-radius:22px;background:var(--sf)}
 .apf-t{display:flex;align-items:center;gap:12px}
-.av{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;background:#10123a;color:#fff200;font-weight:800;font-size:1.3rem}
+.av{position:relative;display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%;background:#10123a;color:#fff200;font-weight:800;font-size:1.4rem;text-align:center}
+.av img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.av-e{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff200;color:#10123a;box-shadow:0 0 0 2px var(--sf)}
+.avcta{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:10px 12px;border:1px dashed var(--ln);border-radius:16px;background:var(--bg)}
+.avcta-i{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:#10123a;color:#fff200}
+.avcta span:not(.avcta-i){flex:1;min-width:0;line-height:1.2}
+.avcta b{display:block;font-size:.98rem}
+.avcta small{color:var(--sub);font-size:.8rem}
+.avcta>svg{flex:none;color:var(--sub)}
 .apf label{flex:1;min-width:0}
 .apf label small,.apf-l{display:block;color:var(--sub);font-size:.7rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
 .apf input{width:100%;margin-top:2px;padding:6px 0;border:0;border-bottom:1px solid var(--ln);background:transparent;color:var(--ink);font:600 1.15rem/1.2 "Bricolage Grotesque",system-ui,sans-serif;outline:0}
@@ -713,6 +730,8 @@ main{max-width:560px;margin:0 auto;padding:18px 16px calc(110px + env(safe-area-
 .ach button small{color:var(--sub);font-size:.66rem;font-weight:400}
 .ach button.on{background:#10123a;border-color:#10123a;color:#fff}
 .ach button.on small{color:#fff200}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ach button.on{background:#fff200;border-color:#fff200;color:#10123a}:root:not([data-theme="light"]) .ach button.on small{color:#10123ab3}}
+:root[data-theme="dark"] .ach button.on{background:#fff200;border-color:#fff200;color:#10123a}:root[data-theme="dark"] .ach button.on small{color:#10123ab3}
 .ach[data-name="plv"]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .ach[data-name="plv"] button{padding:8px 4px}
 .ach[data-name="mode"] button{flex-direction:row;gap:8px}
@@ -732,6 +751,103 @@ main{max-width:560px;margin:0 auto;padding:18px 16px calc(110px + env(safe-area-
 .ab-w{flex:none;width:100%;margin-top:18px}
 .ab:disabled{opacity:.4}
 .anote{margin:14px 4px 0;color:var(--sub);font-size:.85rem}
+/* Karakter Özelleştirme: tam ekran, koyu; önizleme üstte sabit, seçenekler altında kayar */
+.avx{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:radial-gradient(120% 55% at 50% 24%,#1c2c50 0%,#0e1830 52%,#070b16 100%);color:#e9efff;overscroll-behavior:contain}
+.avx>*{width:100%;max-width:560px;margin-left:auto;margin-right:auto}
+.avx [hidden]{display:none!important}
+.avx-top{display:flex;align-items:center;gap:10px;padding:10px 16px 0}
+.avx-top h1{flex:1;margin:0;font-size:1.1rem;font-weight:700;text-align:center}
+.avx-top .ib{background:#ffffff14;color:#e9efff}
+.avx-top i{flex:none;width:46px}
+.avx-st{position:relative;flex:none;height:min(42vh,400px);min-height:230px}
+.avx-st canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.avx-r{position:absolute;top:50%;display:grid;place-items:center;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:#ffffff12;color:#d6e2ff;box-shadow:inset 0 0 0 1px #ffffff21}
+.avx-rl{left:14px}.avx-rr{right:14px}
+.avx-ld{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:0;padding:0 70px;color:#a9bbdf;font-size:.92rem;text-align:center}
+.avx-ld .spin{margin:0 0 10px;border-color:#ffffff1f;border-top-color:#4d8dff}
+.avx-ld small{display:block;color:#8394b8;font-size:.78rem}
+.avx-p{flex:1;min-height:0;overflow-y:auto;padding:0 16px 16px;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
+.avx-row{margin-top:14px}
+.avx-row>small{display:block;margin:0 0 8px;color:#a9bbdf;font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.avx-sc{display:flex;gap:10px;margin:0 -16px;padding:4px 16px 6px;overflow-x:auto;scrollbar-width:none}
+.avx-sc::-webkit-scrollbar{display:none}
+.avx-sw{flex:none;width:40px;height:40px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px #00000038,inset 0 2px 3px #ffffff2e}
+.avx-sw.on{box-shadow:inset 0 0 0 1px #00000038,0 0 0 3px #0e1830,0 0 0 5px #4d8dff}
+.avx-th{flex:none;width:76px;height:76px;overflow:hidden;border-radius:18px;background:radial-gradient(70% 70% at 50% 40%,#22365e,#121c33);box-shadow:inset 0 0 0 1px #ffffff1a}
+.avx-th img{display:block;width:100%;height:100%}
+.avx-th img:not([src]){visibility:hidden}
+.avx-th.on{box-shadow:inset 0 0 0 2.5px #4d8dff,0 6px 16px #4d8dff33}
+.avx-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:#ffffff0f;box-shadow:inset 0 0 0 1px #ffffff14}
+.avx-seg button{height:42px;border-radius:12px;color:#a9bbdf;font-weight:700;text-align:center}
+.avx-seg button.on{background:#2f6fe8;color:#fff}
+.avx-b{display:flex;gap:10px;padding:12px 16px 14px}
+.avx-b button{flex:1;height:52px;border-radius:16px;font-weight:700;font-size:1.02rem;text-align:center}
+.avx-bo{color:#d6e2ff;box-shadow:inset 0 0 0 1.5px #ffffff40}
+.avx-by{background:#2f6fe8;color:#fff;box-shadow:0 8px 24px #2f6fe855}
+.avx-b button:disabled{opacity:.4}
+/* Harf Avı */
+.am-ha .am-i{background:#0f9d7a;color:#fff}
+.hhow{margin:0 2px 4px;line-height:1.45}
+.ha{display:flex;flex-direction:column}
+.hs{padding:16px 16px 18px;border-radius:22px;background:#10123a;color:#f6f2e9;box-shadow:0 10px 26px #10123a2e}
+.hs-tr{margin:0 0 10px;color:#f6f2e9b8;font-size:.88rem}
+.hs-tr b{margin-right:8px;color:#fff200;font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.hs-en{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 10px;margin:0;font-size:1.5rem;font-weight:700;line-height:1.25}
+.hw{display:inline-flex;align-items:flex-end;min-height:1.25em;color:#fff}
+.hw i{display:inline-block;width:calc(var(--n)*.5em + .4em);height:.2em;margin:0 0 .14em;border-radius:99px;background:#f6f2e93d}
+.hw.cur i{background:#fff200;animation:hcur .9s ease-in-out infinite alternate}
+.hw.hw-red{color:#ff6b7d}
+.hw.pop{animation:hpop .35s ease-out}
+@keyframes hcur{from{opacity:.4}to{opacity:1}}
+@keyframes hpop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12)}100%{transform:none;opacity:1}}
+.hq{display:flex;align-items:center;gap:8px;margin:16px 2px 10px;color:var(--sub);font-size:.9rem}
+.hq>b{flex:none;padding:3px 10px;border-radius:999px;background:var(--sf);color:var(--ink);font-size:.8rem;box-shadow:inset 0 0 0 1px var(--ln)}
+.hpts{margin-left:auto;font-weight:800;font-size:1rem}
+.hpts.up{color:#0f9d7a}.hpts.dn{color:#e8132f}
+.hg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hg.w2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ht{min-height:56px;padding:8px 4px;border:1px solid var(--ln);border-radius:16px;background:var(--sf);color:var(--ink);font-weight:700;font-size:1.15rem;letter-spacing:.03em;text-align:center;overflow-wrap:anywhere;box-shadow:0 3px 0 var(--ln);transition:transform .1s}
+.ht:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ln)}
+.ht:disabled{cursor:default}
+.ht.hok{background:#0f9d7a;border-color:#0f9d7a;color:#fff;box-shadow:none}
+.ht.hno{border-color:#e8132f;color:#e8132f;box-shadow:none;opacity:.55;animation:hshake .3s}
+.ht.hred{background:#e8132f;border-color:#e8132f;color:#fff;box-shadow:none}
+@keyframes hshake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.hsum{margin-top:16px;text-align:center}
+.hsum .ey{color:var(--sub)}
+.hstat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.hstat span{display:flex;flex-direction:column;gap:2px;padding:12px 6px;border:1px solid var(--ln);border-radius:16px;background:var(--sf);color:var(--sub);font-size:.78rem}
+.hstat b{color:var(--ink);font:400 1.5rem/1.05 "Instrument Serif",Georgia,serif}
+.hstat .hst-r b{color:#e8132f}
+.hsay{flex:none;align-self:center;height:44px;margin:12px auto 0;padding:0 16px;color:var(--ink)}
+.ha>.hsay{align-self:flex-start;margin-left:0}
+.hlb{display:block;margin:10px 0 0;padding:0;overflow:hidden;border:1px solid var(--ln);border-radius:20px;background:var(--sf);list-style:none;text-align:left}
+.hlb li{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--ln);font-weight:600}
+.hlb li:first-child{border-top:0}
+.hlb li.me{background:#fff2001f}
+.hlb-n{flex:0 1 38%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hlb-bar{position:relative;flex:1;height:8px;overflow:hidden;border-radius:99px;background:var(--bg)}
+.hlb-bar i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:#0f9d7a;transition:width .3s}
+.hlb li>b{flex:none;min-width:34px;text-align:right;font-size:.9rem}
+.agp{margin:16px 0 0;padding:16px;border:1px solid var(--ln);border-radius:22px;background:var(--sf);text-align:left}
+.agp .ab-w{margin-top:20px}
+.agp [data-g]>h3:first-child{margin-top:18px}
+@media (prefers-reduced-motion:reduce){.hw.cur i,.hw.pop,.ht.hno{animation:none}}
+/* Sınıf: lobideki 3B sınıf (öğretmen ayakta, öğrenciler sıralarında) */
+.cls{position:relative;aspect-ratio:4/3;margin:16px 0 0;overflow:hidden;border-radius:22px;background:radial-gradient(110% 85% at 50% 35%,#ffffff 0%,#e6e4f4 100%);box-shadow:inset 0 0 0 1px var(--ln)}
+.cls-c{position:absolute;inset:0;display:block;width:100%;height:100%}
+.cls-l{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.cls-n{position:absolute;left:0;top:0;max-width:78px;padding:2px 7px;overflow:hidden;border-radius:99px;background:#fff;color:#16143a;font-size:10px;font-weight:700;line-height:1.3;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 1px 3px #16143a40}
+.cls-n.me{background:#fff200}
+.cls-n.cls-t{max-width:96px;background:#2e3192;color:#fff;text-align:center}
+.cls-n.cls-t.me{box-shadow:0 0 0 2px #fff200,0 1px 3px #16143a40}
+.cls-n small{display:block;color:#fff200;font-size:7px;letter-spacing:.12em;text-transform:uppercase}
+.cls-l.dense .cls-n{max-width:62px;padding:1px 5px;font-size:8.5px}
+.cls-more{position:absolute;right:10px;bottom:10px;padding:3px 9px;border-radius:99px;background:#10123a;color:#fff200;font-size:11px;font-weight:700}
+.cls-ld{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--sub);font-size:.85rem}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cls{background:radial-gradient(110% 85% at 50% 35%,#2a2766 0%,#14123a 100%)}}
+:root[data-theme="dark"] .cls{background:radial-gradient(110% 85% at 50% 35%,#2a2766 0%,#14123a 100%)}
+:root.ata .cls{background:radial-gradient(110% 85% at 50% 35%,#2c2c32 0%,#111114 100%)}
 .aq-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .aq-top div{flex:1;min-width:0;line-height:1.15}
 .aq-top b{display:block;font:400 1.95rem/1 "Instrument Serif",Georgia,serif}
@@ -905,10 +1021,11 @@ main{max-width:560px;margin:0 auto;padding:18px 16px calc(110px + env(safe-area-
 @media (prefers-reduced-motion:reduce){.ata-sd{animation:none}}
 
 /* anma sırasında sarı vurgular sakin beyaz / gri tonlara, küçük çizgiler bayrak kırmızısına döner */
-:root.ata .lx .ey,:root.ata .hx .ey,:root.ata .ach button.on small{color:#d9d9de}
+:root.ata .lx .ey,:root.ata .hx .ey{color:#d9d9de}
+:root.ata .ach button.on{background:#f3f3f1;border-color:#f3f3f1;color:#0b0b0d}:root.ata .ach button.on small{color:#0b0b0d99}
 :root.ata .hc b::before{background:#e30a17}
 :root.ata .bn .t::before{background:#e30a17}
-:root.ata .hc .sn,:root.ata .nv .a,:root.ata .am-i,:root.ata .ab-y,:root.ata .atop li:nth-child(1) span{background:#f3f3f1;color:#0b0b0d}
+:root.ata .av-e,:root.ata .hc .sn,:root.ata .nv .a,:root.ata .am-i,:root.ata .ab-y,:root.ata .atop li:nth-child(1) span{background:#f3f3f1;color:#0b0b0d}
 :root.ata .sx-st .mt i.on{background:#f3f3f1}
 :root.ata .ok{box-shadow:inset 3px 0 0 #e30a17}
 :root.ata .bn .t span,:root.ata .bn .t.b span,:root.ata .bn .t.rd span,:root.ata .av,:root.ata .kt,:root.ata .pl small,:root.ata .pb,:root.ata .scn-tag{background:#000;color:#f3f3f1}
@@ -1095,6 +1212,7 @@ else if(k==="pf"){pf=o.left>0?1:0;PT={d:o.done,t:o.total};const e=$("#pf");if(e)
 else if(k==="expired"){cimg="";login()}
 else if(k==="tts")TTS.ev(o);
 else if(k==="mp")NET.local.ev(o);
+else if(k==="3d")A3.done(o);
 };
 
 function login(){
@@ -1110,7 +1228,7 @@ ${re?`<div class="ac"><span class="ai">${ic("user")}</span><div><b>${esc(sv.u.sl
 <p class="er" id="er" role="alert"></p>
 <button class="sb" id="sb">${re?"Giriş yap":"Devam"}</button>
 <p class="dm">E-postan yalnızca bu telefonda hatırlanır. Şifren saklanmaz, doğrudan okulun sitesine gönderilir.</p></form>
-<p class="vr">Arucad Connect · Sürüm 8.2 (0312)</p>`,"login");
+<p class="vr">Arucad Connect · Sürüm 8.3 (0812)</p>`,"login");
 
 const sw=$("#sw");if(sw)sw.onclick=()=>{post({t:"forget"});sv.u="";login()};
 $("#ey").onclick=()=>{const p=$("#p"),h=p.type==="password";p.type=h?"text":"password";$("#ey").innerHTML=ic(h?"eyeoff":"eye")};
@@ -2682,7 +2800,7 @@ const PLACE=new Proxy({},{get:(o,k)=>(VSET[k]||{}).tr||k});
 const ARU={st:{name:"",lv:"A1",xp:0,games:0,best:{}}};
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rid=()=>Math.random().toString(36).slice(2,10);
-const AI={trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a4 4 0 0 1-4 4M7 5H4v2a4 4 0 0 0 4 4"/>',film:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',sound:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',slow:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/>',cc:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.5a2.5 2.5 0 1 0 0 3M17 10.5a2.5 2.5 0 1 0 0 3"/>',wifi:'<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',crown:'<path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4.5-6.2"/>'};
+const AI={trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a4 4 0 0 1-4 4M7 5H4v2a4 4 0 0 0 4 4"/>',film:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',sound:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',slow:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/>',cc:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.5a2.5 2.5 0 1 0 0 3M17 10.5a2.5 2.5 0 1 0 0 3"/>',wifi:'<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',crown:'<path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4.5-6.2"/>'};
 const ai=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AI[n]}</svg>`;
 
 function aruLoad(){let s=null;try{s=JSON.parse(window.ARUSTORE||"null")}catch(e){}
@@ -2741,16 +2859,19 @@ function chipVal(name){const b=document.querySelector(`.ach[data-name="${name}"]
 function chipVals(name){return [...document.querySelectorAll(`.ach[data-name="${name}"] .on`)].map(b=>b.dataset.v)}
 document.addEventListener("click",e=>{const c=e.target.closest(".ach button");if(!c)return;const g=c.parentNode;
 if(g.dataset.multi){c.classList.toggle("on");if(!g.querySelector(".on"))c.classList.add("on")}else{g.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===c))}
-if(g.dataset.name==="plv"){ARU.st.lv=c.dataset.v;aruSave();if(cur==="aru"){const y=window.scrollY;aruHome();window.scrollTo(0,y)}}});
+if(g.dataset.name==="plv"){ARU.st.lv=c.dataset.v;aruSave();if(cur==="aru"){const y=window.scrollY;aruHome();window.scrollTo(0,y)}}
+if(g.closest("#agp")&&isHost())Host.panel()});
 
 // ---------- Arugame ana ekranı ----------
-function aruHome(){aruLoad();Arena.leave(true);TTS.hush();const s=ARU.st,lvName=(LV.find(l=>l[0]===s.lv)||LV[0])[1];
+function aruHome(){aruLoad();Arena.leave(true);HA.stop();TTS.hush();const s=ARU.st,lvName=(LV.find(l=>l[0]===s.lv)||LV[0])[1];
 show(`<header class="hx ax">${art(RD.fig)}<div class="hx-top"><button class="ib gl" data-go="hub" aria-label="Arucad Connect ana paneli">${ic("back")}</button>${wlogo(26)}<div class="sp"></div></div>
 <p class="ey">İngilizce hazırlık</p><h1 class="sf">Aru<em>game</em></h1><p class="hs">Oyna, yarış, öğren: kelime, dilbilgisi, okuma ve dinleme.</p></header>
-<section class="apf"><div class="apf-t"><span class="av">${esc((s.name||"?")[0].toLocaleUpperCase("tr"))}</span><label><small>Oyuncu adın</small><input id="anm" maxlength="20" value="${esc(s.name)}" autocomplete="off" spellcheck="false"></label><div class="xp"><b class="sf">${s.xp}</b><small>XP</small></div></div>
+<section class="apf"><div class="apf-t"><button class="av" data-aru="avatar" aria-label="Karakterini düzenle">${avImg(s)?`<img src="${s.avImg}" alt="">`:esc((s.name||"?")[0].toLocaleUpperCase("tr"))}<i class="av-e">${ai("pen",13)}</i></button><label><small>Oyuncu adın</small><input id="anm" maxlength="20" value="${esc(s.name)}" autocomplete="off" spellcheck="false"></label><div class="xp"><b class="sf">${s.xp}</b><small>XP</small></div></div>
+${s.av?"":`<button class="avcta" data-aru="avatar"><span class="avcta-i">${ic("user",20)}</span><span><b>Karakterini oluştur</b><small>Cinsiyet, ten, saç, göz rengi ve kıyafet seç</small></span>${ic("chev",18)}</button>`}
 <small class="apf-l">Seviyen</small>${chips("plv",LV.map(([v,l])=>[v,`<b>${v}</b><small>${l}</small>`]),s.lv)}</section>
 <div class="amodes">
-<article class="am am-ar"><div class="am-h"><span class="am-i">${ai("trophy",26)}</span><div><h2 class="sf">Arena</h2><p>Canlı yarışma. Oda kur, arkadaşların kodla katılsın.</p></div></div><div class="am-b"><button class="ab ab-y" data-aru="create">Oda kur</button><button class="ab ab-o" data-aru="join">Odaya katıl</button></div></article>
+<article class="am am-ar"><div class="am-h"><span class="am-i">${ai("trophy",26)}</span><div><h2 class="sf">Arena</h2><p>Sınıfça canlı yarışma. Sınıf kur, öğrenciler kodla katılsın; oyunu sen seç: bilgi yarışması ya da Harf Avı.</p></div></div><div class="am-b"><button class="ab ab-y" data-aru="create">Sınıf kur</button><button class="ab ab-o" data-aru="join">Sınıfa katıl</button></div></article>
+<article class="am am-ha"><div class="am-h"><span class="am-i">${ai("search",26)}</span><div><h2 class="sf">Harf Avı</h2><p>Karışık yazılmış kelimelerin arasından doğrusunu bul, cümleyi kelime kelime kur. Seviye ${s.lv} · en iyi ${s.best["ha-"+s.lv]||0}</p></div></div><div class="am-b"><button class="ab ab-y" data-aru="ha">Başla</button></div></article>
 <article class="am am-rp"><div class="am-h"><span class="am-i">${ai("film",26)}</span><div><h2 class="sf">Replik</h2><p>Video gibi sahneler: diyaloğa sen de katıl, ne dendiğini yakala. Seviye ${s.lv} · en iyi ${s.best["rp-"+s.lv]||0}</p></div></div><div class="am-b"><button class="ab ab-y" data-aru="rp-dlg">Diyalog</button><button class="ab ab-o" data-aru="rp-clip">Hızlı sahneler</button></div></article>
 <article class="am am-so"><div class="am-h"><span class="am-i">${ai("target",26)}</span><div><h2 class="sf">Antrenman</h2><p>Tek başına, süreli sorular. Seviye ${s.lv} (${lvName}) · en iyi ${s.best["so-"+s.lv]||0}</p></div></div><div class="am-b"><button class="ab ab-y" data-aru="solo">Başla</button></div></article>
 </div><p class="anote">${s.games} oyun oynadın. Tüm oyunlar internetsiz çalışır; Arena'yı online da oynayabilirsin.</p>`,"aru");
@@ -2775,7 +2896,70 @@ if(a==="rp-next")return Replik.next();
 if(a==="rp-say")return Replik.replay(false);
 if(a==="rp-slow")return Replik.replay(true);
 if(a==="rp-cc")return Replik.cc();
-if(a==="so-next")return Solo.next()});
+if(a==="so-next")return Solo.next();
+if(a==="ha")return haSetup();
+if(a==="ha-go")return haSolo();
+if(a==="ha-next")return haSoloNext();
+if(a==="ha-say")return void(haSayText&&TTS.say(haSayText,false,false));
+if(a==="ha-stop")return HH.res();
+if(a==="ha-mnext")return HH.next();
+if(a==="avatar")return AV.open();
+if(a==="av-close")return aruHome();
+if(a==="av-l")return AV.turn(-1);
+if(a==="av-r")return AV.turn(1);
+if(a==="av-reset")return AV.reset();
+if(a==="av-ok")return AV.save()});
+
+// ---------- Karakter Özelleştirme (3B önizleme) ----------
+// aru3d.js (three.js + karakter modeli, ~2 MB) ilk açılışta yüklenir: uygulamada Swift enjekte eder, tarayıcıda <script>.
+const A3={p:null,res:null,
+load(){if(window.ARU3D)return window.ARU3D.ready;if(this.p)return this.p;
+const p=new Promise((ok,no)=>{const r=this.res=[ok,no];setTimeout(()=>{if(this.res===r)this.done({ok:false,msg:"zaman aşımı"})},30000);
+if(window.NATIVE)post({t:"need3d"});
+else{const sc=document.createElement("script");sc.src=window.ARU3D_SRC||"aru3d.js";sc.onload=()=>this.done({ok:true});sc.onerror=()=>this.done({ok:false,msg:"aru3d.js bulunamadı"});document.head.appendChild(sc)}}).then(()=>window.ARU3D.ready);
+this.p=p;p.catch(()=>{if(this.p===p)this.p=null});return p},
+done(o){const r=this.res;if(!r)return;this.res=null;if(o.ok&&window.ARU3D)r[0]();else r[1](new Error(o.msg||"3B modül yüklenemedi"))}};
+const avImg=s=>typeof s.avImg==="string"&&s.avImg.startsWith("data:image/jpeg;base64,");
+const AV={cfg:null,st:null,tok:0,tt:0,fitT:null,
+base(g){return {g,skin:0,hair:g==="f"?"long":"messy",hairC:0,eye:0,fit:g==="f"?"skirt_navy":"hoodie_black"}},
+open(){aruLoad();TTS.hush();const tok=++this.tok;this.st=null;this.cfg=null;
+show(`<section class="avx"><div class="avx-top"><button class="ib" data-aru="av-close" aria-label="Kapat">${ic("x")}</button><h1>Karakter Özelleştirme</h1><i></i></div>
+<div class="avx-st"><canvas id="avc" aria-label="Karakter önizlemesi, sürükleyerek çevir"></canvas><button class="avx-r avx-rl" data-aru="av-l" aria-label="Sola çevir">${ic("back")}</button><button class="avx-r avx-rr" data-aru="av-r" aria-label="Sağa çevir">${ic("chev")}</button><p class="avx-ld" id="avld"><span class="spin"></span>Karakter hazırlanıyor…</p></div>
+<div class="avx-p" id="avp"></div>
+<div class="avx-b"><button class="avx-bo" data-aru="av-reset" disabled>Sıfırla</button><button class="avx-by" data-aru="av-ok" disabled>Onayla</button></div></section>`,"aru-av");
+A3.load().then(()=>{if(tok!==this.tok||cur!=="aru-av")return;const A=window.ARU3D;
+this.cfg=A.normalize(ARU.st.av||this.base("m"));
+this.st=new A.Stage($("#avc"),{view:"full",yaw:-.4});this.st.set(this.cfg);this.st.start();
+$("#avld").hidden=true;document.querySelectorAll(".avx-b button").forEach(b=>b.disabled=false);this.rows();this.thumbs(0)})
+.catch(e=>{if(tok!==this.tok||cur!=="aru-av")return;const l=$("#avld");if(l)l.innerHTML=`3B görünüm bu cihazda açılamadı.<small>${esc(e&&e.message||"")}</small>`;document.querySelectorAll(".avx-r").forEach(b=>b.hidden=true)})},
+rows(){const A=window.ARU3D,O=A.OPTIONS,c=this.cfg;
+const sw=(k,cols,nm)=>`<div class="avx-sc" data-k="${k}" role="radiogroup" aria-label="${nm}">${cols.map((col,i)=>`<button class="avx-sw" data-v="${i}" style="--c:${col}" role="radio" aria-label="${nm} ${i+1}"></button>`).join("")}</div>`;
+const th=(k,list,nm)=>`<div class="avx-sc" data-k="${k}" role="radiogroup" aria-label="${nm}">${list.map(o=>`<button class="avx-th" data-v="${o.id}" role="radio" aria-label="${esc(o.name)}" title="${esc(o.name)}"><img alt=""></button>`).join("")}</div>`;
+$("#avp").innerHTML=`<div class="avx-row"><small>Cinsiyet</small><div class="avx-seg" data-k="g" role="radiogroup" aria-label="Cinsiyet"><button data-v="m" role="radio">Erkek</button><button data-v="f" role="radio">Kız</button></div></div>
+<div class="avx-row"><small>Ten Rengi</small>${sw("skin",O.skin,"Ten rengi")}</div>
+<div class="avx-row"><small>Saç Modeli</small>${th("hair",O.hair,"Saç modeli")}</div>
+<div class="avx-row"><small>Saç Rengi</small>${sw("hairC",O.hairC,"Saç rengi")}</div>
+<div class="avx-row"><small>Göz Rengi</small>${sw("eye",O.eye,"Göz rengi")}</div>
+<div class="avx-row"><small>Kıyafet</small>${th("fit",O.fit.filter(f=>!f.g||f.g===c.g),"Kıyafet")}</div>`;this.mark()},
+mark(){const c=this.cfg;document.querySelectorAll(".avx [data-k]").forEach(g=>g.querySelectorAll("button").forEach(b=>{const on=String(c[g.dataset.k])===b.dataset.v;b.classList.toggle("on",on);b.setAttribute("aria-checked",on)}))},
+// küçük resimler: saç modelleri o anki kafada (ten/saç rengi değişince yenilenir), kıyafetler bir kez
+thumbs(wait){clearTimeout(this.tt);this.tt=setTimeout(()=>{const A=window.ARU3D;if(!A||cur!=="aru-av"||!this.cfg)return;
+if(!this.fitT)this.fitT=A.thumbs("fit",this.cfg);
+const put=(k,list)=>list.forEach(t=>{const im=document.querySelector(`.avx-sc[data-k="${k}"] [data-v="${t.id}"] img`);if(im)im.src=t.url});
+put("hair",A.thumbs("hair",this.cfg));put("fit",this.fitT)},wait)},
+pick(k,v){if(!this.st)return;const A=window.ARU3D,c={...this.cfg};
+if(k==="g"){if(c.g===v)return;c.g=v;const h=A.HAIRS.find(x=>x.id===c.hair),f=A.FITS.find(x=>x.id===c.fit);
+if(h&&h.g!==v)c.hair=this.base(v).hair;if(f&&f.g&&f.g!==v)c.fit=this.base(v).fit}
+else c[k]=k==="hair"||k==="fit"?v:+v;
+this.set(c,k==="g")},
+set(c,rebuild){const was=this.cfg;this.cfg=window.ARU3D.normalize(c);this.st.set(this.cfg);
+if(rebuild)this.rows();else this.mark();
+if(rebuild||["skin","hairC","eye"].some(k=>was[k]!==this.cfg[k]))this.thumbs(rebuild?0:250)},
+turn(d){if(this.st)this.st.turn(d)},
+reset(){if(this.st)this.set(this.base(this.cfg.g),true)},
+save(){const A=window.ARU3D;if(!A||!this.cfg)return aruHome();ARU.st.av=this.cfg;try{ARU.st.avImg=A.portrait(this.cfg,112)}catch(e){}aruSave();aruHome()}};
+document.addEventListener("click",e=>{const b=e.target.closest(".avx [data-k] button");if(b)AV.pick(b.closest("[data-k]").dataset.k,b.dataset.v)});
+addEventListener("resize",()=>{if(cur==="aru-av"&&AV.st&&!AV.st.disposed)AV.st.resize()});
 
 // ---------- Antrenman (tek başına) ----------
 const Solo={};
@@ -2854,6 +3038,113 @@ Replik.cc=function(){this.sub=!this.sub;const c=$("#cc");if(c)c.hidden=!this.sub
 function replikEnd(){const R=Replik,xp=Math.round(R.score/20)+R.ok;aruGain(xp,"rp-"+R.lv,R.score);
 show(`${topBar("Replik","Bitti")}<section class="aend"><p class="ey">Sonuç</p><h2 class="sf">${R.score} <em>puan</em></h2><p>${R.n} sorudan ${R.ok} doğru · en uzun seri ${R.best} · +${xp} XP</p><div class="am-b"><button class="ab ab-y" data-aru="rp-${R.mode}">Tekrar</button><button class="ab ab-o" data-aru="home">Arugame</button></div></section>`,"aru-end")}
 
+// ---------- Harf Avı: karışık harflerin arasından doğru yazılmış kelimeyi bul, cümleyi kur ----------
+// HA-DATA-BEGIN (tools/harfavi.py üretir; elle düzenleme)
+const HA_S=[["A1","How old are you?","Kaç yaşındasın?"],["A1","What is your name?","Adın ne?"],["A1","Where are you from?","Nerelisin?"],["A1","I live in a big city.","Büyük bir şehirde yaşıyorum."],["A1","My sister likes cats.","Kız kardeşim kedileri sever."],["A1","We have English on Monday.","Pazartesi İngilizce dersimiz var."],["A1","Can you swim?","Yüzebilir misin?"],["A1","This is my new phone.","Bu benim yeni telefonum."],["A1","The bus is late again.","Otobüs yine gecikti."],["A1","I drink tea every morning.","Her sabah çay içerim."],["A1","Open your books, please.","Lütfen kitaplarınızı açın."],["A1","She is my best friend.","O benim en iyi arkadaşım."],["A1","What time is it?","Saat kaç?"],["A1","I do not like rainy days.","Yağmurlu günleri sevmem."],["A1","There is a cat under the table.","Masanın altında bir kedi var."],["A1","My father works in a hospital.","Babam bir hastanede çalışıyor."],["A1","Do you have a brother?","Erkek kardeşin var mı?"],["A1","The shop opens at nine.","Dükkân dokuzda açılıyor."],["A1","We play football after school.","Okuldan sonra futbol oynarız."],["A1","How much is this bag?","Bu çanta ne kadar?"],["A1","I am hungry and tired.","Açım ve yorgunum."],["A1","Her eyes are green.","Onun gözleri yeşil."],["A1","We can go to the park.","Parka gidebiliriz."],["A1","Where is the station?","İstasyon nerede?"],["A1","My room is small but nice.","Odam küçük ama güzel."],["A1","He gets up at seven.","Saat yedide kalkar."],["A1","I love my family.","Ailemi seviyorum."],["A1","It is cold today.","Bugün hava soğuk."],["A1","Please close the window.","Lütfen pencereyi kapat."],["A1","What food do you like?","Hangi yemekleri seversin?"],["A2","I went to the cinema yesterday.","Dün sinemaya gittim."],["A2","She is reading a book now.","Şu anda kitap okuyor."],["A2","We are going to visit our grandparents.","Büyükanne ve büyükbabamızı ziyaret edeceğiz."],["A2","My brother is taller than me.","Erkek kardeşim benden uzun."],["A2","You should drink more water.","Daha çok su içmelisin."],["A2","What did you do last weekend?","Geçen hafta sonu ne yaptın?"],["A2","It was a very long journey.","Çok uzun bir yolculuktu."],["A2","I have never seen the sea.","Denizi hiç görmedim."],["A2","Can you help me with my homework?","Ödevime yardım edebilir misin?"],["A2","The museum is closed on Mondays.","Müze pazartesileri kapalıdır."],["A2","He was born in a small village.","Küçük bir köyde doğdu."],["A2","We must wear a uniform at school.","Okulda üniforma giymek zorundayız."],["A2","How often do you go swimming?","Ne sıklıkla yüzmeye gidersin?"],["A2","This is the best pizza in town.","Bu, şehirdeki en iyi pizza."],["A2","I am looking for my keys.","Anahtarlarımı arıyorum."],["A2","They moved to a new house last year.","Geçen yıl yeni bir eve taşındılar."],["A2","Would you like some coffee?","Biraz kahve ister misin?"],["A2","The train leaves in ten minutes.","Tren on dakika sonra kalkıyor."],["A2","My phone is cheaper than yours.","Benim telefonum seninkinden ucuz."],["A2","She did not come to the party.","Partiye gelmedi."],["A2","I usually walk to school.","Okula genellikle yürüyerek giderim."],["A2","What are you going to wear tonight?","Bu akşam ne giyeceksin?"],["A2","There were many people at the concert.","Konserde çok insan vardı."],["A2","Turn left at the traffic lights.","Trafik ışıklarından sola dön."],["A2","I forgot my umbrella at home.","Şemsiyemi evde unuttum."],["A2","We had dinner at a nice restaurant.","Güzel bir restoranda akşam yemeği yedik."],["A2","Is there a bank near here?","Buralarda banka var mı?"],["A2","My grandmother makes delicious cakes.","Büyükannem çok lezzetli kekler yapar."],["A2","You must not use your phone in class.","Derste telefonunu kullanmamalısın."],["A2","It is raining, so take a coat.","Yağmur yağıyor, yanına mont al."],["B1","I have lived here for five years.","Beş yıldır burada yaşıyorum."],["B1","If it rains, we will stay at home.","Yağmur yağarsa evde kalacağız."],["B1","She was cooking when the phone rang.","Telefon çaldığında yemek yapıyordu."],["B1","This bridge was built two hundred years ago.","Bu köprü iki yüz yıl önce yapıldı."],["B1","I used to play the piano as a child.","Çocukken piyano çalardım."],["B1","Have you ever eaten Japanese food?","Hiç Japon yemeği yedin mi?"],["B1","The man who lives next door is a doctor.","Yan dairede oturan adam doktor."],["B1","If I had more time, I would travel more.","Daha çok zamanım olsa daha çok seyahat ederdim."],["B1","We have just finished our project.","Projemizi az önce bitirdik."],["B1","The film was more boring than I expected.","Film beklediğimden daha sıkıcıydı."],["B1","You do not need to bring anything.","Bir şey getirmene gerek yok."],["B1","He has been working here since last summer.","Geçen yazdan beri burada çalışıyor."],["B1","English is spoken in many countries.","İngilizce birçok ülkede konuşulur."],["B1","I am not sure where she lives.","Nerede yaşadığından emin değilim."],["B1","My parents let me stay up late.","Ailem geç saate kadar oturmama izin veriyor."],["B1","The book that you gave me was great.","Bana verdiğin kitap harikaydı."],["B1","We were walking home when it started to snow.","Kar yağmaya başladığında eve yürüyorduk."],["B1","You should have told me earlier.","Bana daha önce söylemeliydin."],["B1","How long have you been learning English?","Ne zamandır İngilizce öğreniyorsun?"],["B1","I would rather stay at home tonight.","Bu akşam evde kalmayı tercih ederim."],["B1","Unless you hurry, you will miss the bus.","Acele etmezsen otobüsü kaçıracaksın."],["B1","The tickets were sold out in an hour.","Biletler bir saatte tükendi."],["B1","She asked me if I could help her.","Ona yardım edip edemeyeceğimi sordu."],["B1","It is the most interesting place I have visited.","Gezdiğim en ilginç yer burası."],["B1","We took a taxi because it was late.","Geç olduğu için taksiye bindik."],["B1","I am looking forward to seeing you.","Seni görmeyi dört gözle bekliyorum."],["B1","Smoking is not allowed in this building.","Bu binada sigara içmek yasak."],["B1","He told me that he was feeling tired.","Bana yorgun hissettiğini söyledi."],["B1","Could you tell me where the station is?","İstasyonun nerede olduğunu söyler misiniz?"],["B1","Although it was cold, we went swimming.","Hava soğuk olmasına rağmen yüzmeye gittik."],["B2","If I had known, I would have called you.","Bilseydim seni arardım."],["B2","The report must be finished by Friday.","Raporun cumaya kadar bitirilmesi gerekiyor."],["B2","She must have forgotten about the meeting.","Toplantıyı unutmuş olmalı."],["B2","I wish I had studied harder at school.","Keşke okulda daha çok çalışsaydım."],["B2","Despite the heavy traffic, we arrived on time.","Yoğun trafiğe rağmen zamanında vardık."],["B2","A new hospital is being built near the river.","Nehrin yakınına yeni bir hastane yapılıyor."],["B2","He denied having taken the money.","Parayı aldığını inkâr etti."],["B2","By next year, I will have graduated.","Gelecek yıla kadar mezun olmuş olacağım."],["B2","It is high time we made a decision.","Artık bir karar vermemizin zamanı geldi."],["B2","Not only did he win, but he also broke the record.","Sadece kazanmakla kalmadı, rekoru da kırdı."],["B2","The more you read, the more you learn.","Ne kadar çok okursan o kadar çok öğrenirsin."],["B2","She suggested that we should leave early.","Erken çıkmamızı önerdi."],["B2","Had I known about the problem, I would have helped.","Sorunu bilseydim yardım ederdim."],["B2","The company has been blamed for the delay.","Gecikme için şirket suçlandı."],["B2","You had better take an umbrella with you.","Yanına bir şemsiye alsan iyi olur."],["B2","Hardly anyone came to the meeting.","Toplantıya neredeyse kimse gelmedi."],["B2","He is said to be the best player in the team.","Takımın en iyi oyuncusu olduğu söyleniyor."],["B2","I am used to working under pressure.","Baskı altında çalışmaya alışkınım."],["B2","They cannot have finished the work already.","İşi bu kadar çabuk bitirmiş olamazlar."],["B2","Whatever happens, do not give up.","Ne olursa olsun pes etme."],["B2","The article was written by a famous scientist.","Makale ünlü bir bilim insanı tarafından yazıldı."],["B2","Had it not been for your help, I would have failed.","Yardımın olmasaydı başaramazdım."],["B2","She regretted not taking the job.","İşi kabul etmediğine pişman oldu."],["B2","Even though he was exhausted, he kept running.","Çok yorgun olmasına rağmen koşmaya devam etti."],["B2","The meeting has been postponed until next week.","Toplantı gelecek haftaya ertelendi."],["B2","I would appreciate it if you replied soon.","Kısa sürede yanıt verirseniz sevinirim."],["B2","It is worth visiting the old town.","Eski şehri gezmeye değer."],["B2","No sooner had we arrived than it started to rain.","Varır varmaz yağmur başladı."],["B2","He might have missed the train.","Treni kaçırmış olabilir."],["B2","Students are required to wear their badges.","Öğrencilerin yaka kartlarını takmaları zorunludur."]];
+const HA_D={"about":"baout aobut abuot abotu atoub|toaub utbao atbou atobu buaot","after":"fater atfer afetr aftre artef|fraet frtae taerf treaf etfar","again":"gaain aagin agian agani aiagn|gaian angai gaina aaing ignaa","ago":"gao aog oga aago aggo|oag goa","allowed":"lalowed alolwed allwoed alloewd allowde|dlowlea dolalew dlleaow aloeldw daoewll","already":"laready arleady alerady alraedy alreday|eaadrly eryaadl ladryae dyraale eadylar","also":"laso aslo alos aosl slao|salo lsao osla saol aols","although":"lathough atlhough alhtough altohugh althuogh|ogathulh atouhhlg lghathou uhtoahlg alugthoh","am":"om em aam amm|","an":"na en aan au|","and":"nad adn aand annd andd|nda","anyone":"nayone aynone anoyne anynoe anyoen|anenyo nnoeay onnaye nanyoe nneoay","anything":"naything aynthing antyhing anyhting anytihng|nhgtiyna hgtninay aynhntig gnyihnta tnghnaiy","appreciate":"papreciate aprpeciate apperciate apprceiate appreicate|ecptaairep aetprpceia eietppcraa acretieppa acrpptaeie","are":"rae aer aare arre aree|rea","arrived":"rarived arirved arrvied arrievd arrivde|dairerv deirarv eirdrva ivrreda rrviade","article":"raticle atricle aritcle artcile artilce|elcaitr lreatic caiterl clearit teicarl","as":"sa os es aas az|","asked":"saked aksed asekd askde adkes|adeks deask eksda aekds skdea","at":"ta ot et aat af|","badges":"abdges bdages bagdes badegs badgse|bgdase gbsade bdasge sdbega bsedga","bag":"abg bga gab bbag baag|agb","bank":"abnk bnak bakn nabk kanb|nbak kban kabn aknb bkan","be":"eb de bbe ba bc|","because":"ebcause bceause beacuse becuase becasue|uaeesbc cabesue buecesa euecsba eeuacbs","been":"eben bene neeb eebn bnee|nebe nbee enbe eneb ebne","being":"ebing bieng beign geinb bgine|igbne ngbei ignbe ebngi nibeg","best":"ebst bset bets btse sebt|setb sbte esbt tebs tbes","better":"ebtter bteter betetr bettre tebter|etetrb trbeet eertbt eerttb rtebet","big":"ibg bgi gib bbig biig|igb gbi","blamed":"lbamed balmed blmaed blaemd blamde|abemld bmdael ledamb dbmela baldme","book":"obok boko bkoo koob oobk|kobo kboo ookb okbo okob","books":"oboks bokos boosk koobs oobks|sbkoo oskob skobo osbok sokob","boring":"obring broing boirng borign boginr|obigrn rnbiog ibongr nirbog nobrgi","born":"obrn bron bonr robn bnro|ronb nbor ornb rbon brno","bridge":"rbidge birdge brdige brigde brideg|bgerdi rigdbe ibegdr bdrieg edrbig","bring":"rbing birng brign bginr brgni|gbinr birgn ginrb nrbig bigrn","broke":"rboke borke brkoe broek erokb|erkbo orekb boerk okbre koreb","brother":"rbother borther brtoher brohter brotehr|erorthb brehrot eorrbth ehrrtbo bhrotre","building":"ubilding biulding buliding buidling builidng|ndiublgi gulbinid ingdbilu nudbigil ibnidgul","built":"ubilt biult bulit buitl iublt|ilbtu iutbl uiltb iltub utbil","bus":"ubs bsu bbus buus buss|sbu","but":"ubt btu bbut buut|tbu utb","by":"yb dy hy bby bv|","cakes":"ackes ckaes caeks cakse eakcs|keacs aecsk escak ceska eacks","called":"aclled claled caleld callde eallcd|leladc laedcl elcald lelcad ldelca","came":"acme cmae caem cema mace|maec eacm amec emca meca","can":"acn cna nac ccan caan|nca anc","cannot":"acnnot cnanot canont cannto cnnaot|nancto ntoanc ncaotn ntnaco nactno","cat":"cta tac ccat caat catt|atc tca","cats":"ctas tacs satc csta|scta asct stca csat astc","cheaper":"hceaper cehaper chaeper chepaer cheaepr|epharce chapere ahrpeec ercehpa ecapher","child":"hcild cihld chlid chidl clihd|diclh icdhl lcidh dichl hlcid","cinema":"icnema cniema cienma cinmea cineam|amienc nemaic maecin naiemc nimaec","city":"icty ctiy ciyt ticy yitc|ctyi tiyc ytci ycit iyct","class":"calss clsas slacs slasc csasl|salsc scsal lacss aslsc lcsas","close":"lcose colse clsoe cloes olcse|elcos socle lesoc oescl sloec","closed":"lcosed colsed clsoed cloesd closde|oldesc dcolse osldec sdecol esdloc","coat":"ocat caot cota aoct toac|tcoa oatc oact atco acto","coffee":"ocffee cfofee cofefe fofcee cffoee|cefefo eoefcf efofce ofeefc fceeof","cold":"ocld clod codl dolc cdlo|lcod cdol dloc cldo lodc","come":"ocme cmoe coem eomc moce|meco mceo ceom ocem ecmo","company":"ocmpany cmopany copmany comapny compnay|ompynca anpcymo noapymc cypnmao ycpnmao","concert":"ocncert cnocert cocnert conecrt concret|ectrcon trceocn ccrteno trnecco ecrtocn","cooking":"ocoking cokoing cooikng cookign gookinc|knicoog kincogo kigonoc nokigco oikcgno","could":"oculd cuold colud coudl loucd|ucdol dlcou cdolu uodcl dlouc","countries":"cuontries conutries coutnries counrties countires|sntecruio cosrtneiu nesitucro otirnuces sroueinct","days":"adys dyas dasy sayd dsya|asdy syad dysa ydsa dsay","decision":"edcision dceision deicsion decsiion deciison|soiicnde scndiioe noecisid idsoneic eisncodi","delay":"edlay dleay dealy delya yelad|eayld edlya edaly dlaey yedal","delicious":"edlicious dleicious deilcious delciious deliicous|sclodeuii usicoiled doileisuc cldsuieoi ieudclsio","denied":"ednied dneied deined deneid denide|ddinee iddnee dniede ededin inddee","despite":"edspite dsepite depsite desipte desptie|peeitds tsepied etipesd pteedsi epstdie","did":"idd ddi ddid diid didd|","dinner":"idnner dniner dinenr dinnre dinren|ndrnie rnedni irdenn denirn innerd","do":"od bo ddo da de|","doctor":"odctor dcotor dotcor docotr doctro|orocdt codtro cotodr cdrtoo rtdooc","door":"odor doro droo oodr rood|rdoo oord orod rodo ordo","drink":"rdink dirnk drnik drikn krind|idkrn irkdn dnikr dnrki dkirn","earlier":"aerlier eralier ealrier eariler earleir|rrleiea lireera alriere eaerrli rrieeal","early":"aerly eraly ealry earyl eyrla|aryle raley yarel ylare arley","eaten":"aeten etaen eaetn eatne eetan|teena atnee tenae eante eeatn","english":"neglish egnlish enlgish engilsh englsih|ehnlsgi nisehlg ienglhs ngilseh slhngei","even":"veen eevn evne nvee enev|vnee neve neev enve eenv","ever":"veer eevr evre erev rvee|reve vree vere reev eerv","every":"veery eevry evrey eveyr yvere|vreey reeyv rvyee reevy rveye","exhausted":"xehausted ehxausted exahusted exhuasted exhasuted|thdueexas saetxhedu txuedhaes udxethase eheatxsud","expected":"xepected epxected exepcted expceted expetced|eetepcxd tcpxdeee excptdee tcxepede pedtexec","eyes":"yees eeys eyse esey syee|esye ysee seey yese seye","failed":"afiled fialed falied faield failde|ieflda elaidf daflie aiefdl iflead","family":"afmily fmaily faimly famliy famiyl|mfialy laifym imfyla lfmyia afyiml","famous":"afmous fmaous faomus famuos famosu|amosfu smauof fsomua fuaosm oafsmu","father":"afther ftaher fahter fatehr fathre|ahterf trfahe hreatf afhter tefarh","feeling":"efeling feleing feeilng feelign fenlieg|fglneei filngee lgfeine iefnelg eilgfne","film":"iflm flim fiml milf lifm|lmfi mlfi ifml imlf lfim","finished":"ifnished fniished fiinshed finsihed finihsed|iehdnfsi hniesfid siheindf ifhednis fnidhesi","five":"ifve fvie fiev eivf fevi|efvi evif vfei evfi vief","food":"ofod fodo fdoo oofd doof|odfo odof oodf dfoo ofdo","football":"ofotball fotoball foobtall footabll footblal|afllobot allbotfo ltoaoblf afobtlol oaftllbo","for":"ofr fro rof ffor foor|rfo orf","forgot":"ofrgot frogot fogrot forogt forgto|oroftg oftgro otofgr rtfogo ofotgr","forgotten":"ofrgotten frogotten fogrotten forogtten forgtoten|etnogfrto oergntfot togtofner nortofetg troognfet","forward":"ofrward froward fowrard forawrd forwrad|dorrfaw wraford fworrda rdraofw rrdoawf","friday":"rfiday firday frdiay friady fridya|dfiyra iryfda adyrif idarfy rafidy","friend":"rfiend firend freind frined friedn|dirnef iderfn fredin niferd nirdef","from":"rfom frmo mrof fmor orfm|mfro rmfo omrf romf rfmo","gave":"agve gvae gaev vage geva|evag vaeg egav evga eagv","gets":"egts gtes gest tegs gste|tges sgte etgs esgt sget","give":"igve gvie giev vige gevi|vgie gvei ivge ievg geiv","go":"og qo ggo ga ge|","going":"oging giong goign gogni gniog|ggoin gngio ggnoi ngigo oggin","graduated":"rgaduated garduated grdauated graudated gradauted|aureaddtg getdauard edgaartdu ageadrdtu ardgadteu","grandmother":"rgandmother garndmother grnadmother gradnmother granmdother|rdoangmehtr hgdaormntre rrgnahedmot hrdgtrnmaeo orregnmhadt","grandparents":"rgandparents garndparents grnadparents gradnparents granpdarents|eanntprgsrda pantrnadresg raarnpndgste nadrrgnepats anpersarngtd","great":"rgeat gerat graet greta ergat|egatr eargt raegt geart eatrg","green":"rgeen geren grene ergen grnee|engre eerng ernge ngree neerg","had":"ahd hda dah hhad haad|dha adh","happens":"ahppens hpapens hapepns happnes happesn|nphasep ahpespn aepsphn enaphps ppehnas","harder":"ahrder hrader hadrer haredr hardre|hearrd ardreh raerhd dahrre readrh","hardly":"ahrdly hradly hadrly harldy hardyl|rydlha arylhd hyardl dyarhl drlhay","has":"ahs hsa sah hhas haas|sha","have":"ahve hvae haev eavh heva|evha avhe vaeh ehva heav","having":"ahving hvaing haivng havign hgvina|anvhig vinahg vihang vgahin nhaivg","he":"ne hhe hc hee|","heavy":"ehavy haevy hevay heayv hyave|evayh vaehy evahy aevhy aeyvh","help":"ehlp hlep hepl hple lehp|pehl plhe eplh hpel leph","helped":"ehlped hleped hepled helepd helpde|epheld hpeeld dplehe ledehp ehepld","her":"ehr hre reh hher heer|rhe erh","here":"ehre hree heer eerh rehe|reeh ereh eehr eher rhee","high":"ihgh hgih hihg hhgi gihh|hghi ighh ghhi hhig ihhg","home":"ohme hmoe hoem eomh mohe|oehm ehom ohem heom eohm","homework":"ohmework hmoework hoemwork homweork homeowrk|rohoekwm rwkehoom orewomkh oroekmwh owhomrek","hospital":"ohspital hsopital hopsital hosiptal hosptial|pioasthl opslhati tisaohpl stphlaoi ahiplost","hour":"ohur huor horu uohr rouh|ourh uhro ouhr rhuo ohru","house":"ohuse huose hosue houes hsuoe|oeuhs eouhs osheu shueo uoseh","how":"ohw hwo woh hhow hoow|owh","hundred":"uhndred hnudred hudnred hunrded hunderd|nrddehu hderund dhrneud dnderuh ndeuhdr","hungry":"uhngry hnugry hugnry hunrgy hungyr|rnuhyg hgyrnu yugrhn ughynr yhrung","hurry":"uhrry hrury huryr rurhy yurrh|yruhr urrhy hryur hruyr hyrur","if":"fi lf jf iif iff|","in":"ni ln jn iin im|","interesting":"niteresting itneresting inetresting intreesting inteersting|grnietsntei ntiegneisrt gnsretetiin gnsiretient resntietngi","is":"si ls js iis iz|","it":"ti lt jt iit itt|","japanese":"ajpanese jpaanese jaapnese japnaese japaense|naeespja jenaapes jaaenpes ajnpeeas pejsneaa","job":"ojb jbo boj jjob joob|bjo","journey":"ojurney juorney joruney jounrey joureny|eyorujn njeuryo oyeurnj urjnoye ynujore","just":"ujst jsut juts jtsu tusj|tsuj stju utsj tujs utjs","kept":"ekpt kpet ketp pekt ktpe|tekp ptke tkep kpte pkte","keys":"ekys kyes kesy yeks ksye|syek ykes eyks yske esky","known":"nkown konwn knwon knonw wnokn|woknn nknwo wonnk oknwn konnw","last":"alst lsat lats tasl ltsa|tsla atls tsal aslt alts","late":"alte ltae laet eatl leta|alet ealt elta tlea atel","learn":"elarn laern leran leanr lraen|neral rnela aerln anerl anlre","learning":"elarning laerning leraning leanring learinng|nrenagli lningare iglneran lrenangi gannielr","leave":"elave laeve levae leaev leeva|vaeel vleea vaele evlea eaelv","leaves":"elaves laeves levaes leaevs leavse|eevals elvsae seaelv eselav leseva","left":"elft lfet letf tefl ltfe|flet fetl tfel eftl etlf","let":"elt lte llet leet lett|etl tle","lights":"ilghts lgihts lihgts ligths lighst|ighslt htslig tsglhi gltihs ilshtg","like":"ilke lkie liek leki kile|ekil elik lkei klei iekl","likes":"ilkes lkies lieks likse lisek|islek skeil kelis ksile slkei","live":"ilve lvie liev levi vile|eilv ielv elvi eliv ivle","lived":"ilved lvied lievd livde lidev|deliv elivd devli vdlie veild","lives":"ilves lvies lievs livse lsvei|isvle lvise esivl viesl lseiv","long":"olng lnog logn gonl nolg|nogl glno lgon glon ogln","looking":"oloking lokoing looikng lookign lookgni|niookgl koinglo oonilgk oionkgl ognolki","love":"olve lvoe loev vole levo|oelv oevl veol olev ovle","made":"amde mdae maed eadm meda|edam dema edma deam amed","makes":"mkaes maeks makse eakms masek|askem emkas skame esmak ksame","man":"amn mna mman maan mann|anm nma","many":"amny mnay mayn myna namy|ymna aymn aynm amyn myan","me":"em ne mme mc mee|","meeting":"emeting meteing meeitng meetign neetimg|enemigt egtimne igemnte mngeite ginetem","might":"imght mgiht mihgt migth tighm|htmgi tgimh hmgit htimg mhitg","minutes":"imnutes mniutes miuntes mintues minuets|sunmtie stimnue setnuim emustin nieumst","miss":"imss msis sism mssi|smsi ssmi issm ssim isms","missed":"imssed msised misesd missde midses|sisedm iesmsd mesdsi smdesi sdmsie","monday":"omnday mnoday modnay monady mondya|dmnyao omynda dyonma myonda ndymao","mondays":"omndays mnodays modnays monadys mondyas|odmysna mdsnyoa oansdmy aosyndm smyadno","money":"omney mnoey moeny monye nomey|yomne myeon neoym yeomn myeno","more":"omre mroe moer eorm mero|orem mreo roem oemr omer","morning":"omrning mroning monring morinng mgrnino|innmgro rgominn ngminor ignornm onmngir","most":"omst msot mots mtso somt|msto omts mtos otsm smot","moved":"omved mvoed moevd movde modev|medov vdoem vedom vemdo emvod","much":"umch mcuh muhc mhcu hucm|hmuc cmhu uhcm uchm hmcu","museum":"umseum msueum muesum musuem musemu|emsumu msmueu umeusm uumsem uemsmu","must":"umst msut muts sumt tusm|mtus utms smtu utsm tmus","my":"ym ny mmy mv myy|","name":"anme nmae naem nema eamn|mnae emna mnea mena maen","near":"enar naer nera rean nrae|eanr nrea enra raen aner","need":"ened nede ndee eend deen|eedn ende edne dnee dene","never":"enver nveer neevr nevre nrvee|nvere revne veern renev vnere","new":"enw nwe wen nnew neew|ewn wne","next":"enxt nxet netx texn xent|tnxe ntex tnex xnet xten","nice":"ince ncie niec neci cine|ecin ienc enci einc cien","nine":"inne nnie nien neni einn|nnei ienn nein inen enni","no":"mo uo nno na ne|","not":"ont nto nnot noot nott|otn tno","now":"onw nwo nnow noow noww|wno","often":"foten otfen ofetn oftne nfteo|ntofe noeft ftoen tnfeo otnfe","old":"lod odl dlo oold olld|ldo dol","on":"en oon om ou onn|","only":"noly olny onyl ynlo lnoy|nloy ylno nlyo ylon yonl","open":"poen oepn opne npeo onep|pnoe nepo noep pneo nope","opens":"poens oepns opnes opesn npeos|peosn onpse psone npoes eopns","our":"uor oru ruo oour ouur|rou uro","out":"uot otu tuo oout ouut|tou uto","parents":"aprents praents paernts parnets paretns|nrtespa rstapne tsanerp nasrtpe nsptare","park":"aprk prak pakr pkra karp|arpk rkpa rakp kpar akpr","party":"aprty praty patry paryt paytr|rypta artyp typra tpray pyart","people":"epople poeple pepole peolpe peopel|olpeep eleopp olpepe elpoep lppeoe","phone":"hpone pohne phnoe phoen ehonp|eponh ohpen nhoep npohe onhpe","piano":"ipano paino pinao piaon oianp|poain inoap aopni aonip nioap","pizza":"ipzza pziza pizaz zipza pazzi|apzzi izpaz iapzz izazp pzzai","place":"lpace palce plcae plaec peacl|lpcea aplec acelp pecal lacpe","play":"lpay paly plya alpy ylap|layp ypal yalp lapy ypla","player":"lpayer palyer plyaer plaeyr playre|paelyr yaerlp eypral laprye aeyprl","please":"lpease pelase plaese plesae pleaes|palsee aseelp lspeae aeleps alspee","postponed":"opstponed psotponed potsponed posptoned postopned|npdtpseoo noepsdpto ootespndp dospotepn dpeonsotp","pressure":"rpessure perssure prsesure presusre pressrue|rpsreeus errepssu reuepsrs ueprssre rrpeuses","problem":"rpoblem porblem prbolem prolbem probelm|rombelp lobpemr emlbpor opbmrel merolbp","project":"rpoject porject prjoect proejct projcet|rjpteco jcrptoe ceojtrp tpojcer ejtcrop","rain":"arin rian rani rnia iarn|airn anri ianr inra nari","raining":"arining rianing raniing raiinng iarning|grannii gnnirai nagirni nrigani ignanir","rains":"arins rians ranis raisn rnias|isnar nsira snari nrias ransi","rainy":"ariny riany raniy raiyn rniay|inray ayrni iynra iayrn ariyn","rang":"arng rnag ragn rgna ganr|anrg angr nrga ngra gnar","rather":"arther rtaher rahter ratehr rathre|rhetra rhtare ethrar aehtrr trhare","read":"erad raed reda aerd rdae|daer dera drea rdea aedr","reading":"erading raeding redaing reaidng readign|ndiegra drageni angdire gadneri egarndi","record":"ercord rceord reocrd recrod recodr|ecrdro cdeorr odcerr rodecr derrco","regretted":"ergretted rgeretted rergetted regertted regrteted|rtrdgeete geterdetr etrgedret ergdeetrt tedrergte","replied":"erplied rpelied relpied repiled repleid|eerdlpi peldrei eidrelp rliepde pdlerei","report":"erport rpeort reoprt reprot repotr|rtproe oreprt rprteo eoptrr pterro","required":"erquired rqeuired reuqired reqiured requried|dreuiqer eqerdriu reriuqde eidquerr reiqeurd","restaurant":"erstaurant rsetaurant retsaurant resaturant restuarant|rasrneutat etasatrrnu eaatstrnru sertnataru rsatrenaut","river":"irver rvier rievr rivre revir|rirve iervr vreir vrire rvire","room":"orom romo moor rmoo oorm|moro omor oomr ormo omro","running":"urnning rnuning runinng ruinnng iunnrng|ignnnur irngunn nrinnug nugnnir nnruign","said":"asid siad sadi sdia iasd|dasi adsi asdi isad dsai","school":"cshool shcool scohol scholo lchoos|oosclh cosohl olhsco ocohls loshoc","scientist":"csientist sicentist sceintist scinetist scietnist|nssiittce csniteist sietscint ttnieicss icsnestti","sea":"esa sae aes ssea seea|ase eas","seeing":"eseing seieng seeign eesing seegni|einesg esnieg sgneie ingsee ieengs","seen":"esen sene nees snee eesn|nsee esne ense eens enes","seven":"esven sveen seevn sevne eevsn|eensv svnee svene vsnee nvees","she":"hse seh ehs sshe shhe|esh hes","shop":"hsop sohp shpo phos spoh|hops hpos psho psoh hosp","should":"hsould sohuld shuold sholud shoudl|lsduoh odshlu dslouh osldhu udsloh","since":"isnce snice sicne sinec senci|icnse encsi einsc csnei isnec","sister":"isster ssiter sitser sisetr sistre|sitrse itessr seirst rsseti sstrei","small":"msall samll smlal amsll slalm|lmlas amlls allms mlals mllsa","smoking":"msoking somking smkoing smoikng smokign|ikngmos inokgsm oknimgs skgnmio oksingm","snow":"nsow sonw snwo wnos swon|osnw owsn nows nosw sown","so":"os zo sso sa se|","sold":"osld slod sodl losd sdlo|dlso lods lsod dlos sdol","some":"osme smoe soem mose semo|meso oesm meos moes msoe","soon":"oson sono oosn snoo noos|noso oons nsoo onos onso","sooner":"osoner sonoer sooenr soonre oosner|oreson reoons oosrne seorno enosor","spoken":"psoken sopken spkoen spoekn spokne|oepnks epnosk eoksnp snpoek nskpoe","started":"tsarted satrted strated statred staretd|srdatte dtstera rsdeatt tresadt daetsrt","station":"tsation sattion sttaion staiton statoin|nttiaso antsoti tntsoai nstotia ttsiano","stay":"tsay saty stya syat atsy|tysa ysat syta yast ayts","students":"tsudents sutdents stduents stuednts studnets|senttdus dsuestnt tetnusds entsustd ensusttd","studied":"tsudied sutdied stduied stuided studeid|udestdi edisudt tdusdie tsdedui diestdu","suggested":"usggested sgugested sugegsted suggseted suggetsed|ugtsdeesg gssdtegeu eustgdges uesetsgdg ustesgdge","summer":"usmmer smumer sumemr summre surmem|mrumse rmsume erusmm remusm emmrsu","sure":"usre srue suer seru eurs|sreu ersu uers esur resu","swim":"wsim siwm swmi mwis smiw|simw wism iswm mswi wims","swimming":"wsimming siwmming swmiming swimimng swimmign|ingwismm mmsiiwgn niiwmsgm iwgnimms inismwmg","table":"atble tbale talbe tabel labte|ltaeb eblat letab blaet aetbl","take":"atke tkae taek eakt teka|etak kaet aetk etka teak","taken":"atken tkaen taekn takne naket|natek anket ankte eantk ntake","taking":"atking tkaing taikng takign gakint|tnikga agtnki giaknt atignk igankt","taller":"atller tlaler talelr tallre tarlel|aetlrl erltal realtl ltreal lertla","taxi":"atxi txai taix iaxt tixa|tiax xtia atix aitx xait","tea":"eta tae aet ttea teea|","team":"etam taem tema tmae aetm|atem mtea atme amet eamt","tell":"etll tlel letl tlle lelt|ltel ltle eltl llte llet","ten":"etn tne tten tenn|nte","than":"htan tahn thna nhat ahtn|ntha htna athn nhta naht","that":"htat taht thta ahtt ttah|ttha htta tath atht atth","the":"hte teh eht tthe thhe|eth het","their":"hteir tehir thier theri thrie|hietr heitr tiher trieh ihret","there":"htere tehre theer trehe rhete|rteeh rethe reeht rtehe ehetr","they":"htey tehy thye ehty yhet|htye hyet hyte ythe eyht","this":"htis tihs thsi tsih ihts|isht tshi sthi itsh ihst","though":"htough tohugh thuogh thoguh thouhg|uthohg hohgtu htuogh hhtgou huhgto","tickets":"itckets tcikets tikcets ticekts ticktes|ettsick kscttei ctksiet iteckts icktste","time":"itme tmie tiem eimt temi|etim eitm emti meit ietm","tired":"itred tierd tirde terid eirtd|drtei derti deirt eitdr idter","to":"ot fo tto ta te|","today":"otday tdoay toady todya dotay|taydo yaodt doayt atdoy odtya","told":"otld tlod todl tdlo dolt|dtol ldto oldt ldot lodt","tonight":"tnoight toinght tongiht tonihgt tontghi|ntighot gihnott tgohtni tgotinh ohtntig","took":"otok toko koot ootk tkoo|otko okot ookt koto ktoo","town":"otwn twon tonw nowt tnwo|onwt twno tnow wton wtno","traffic":"rtaffic tarffic trfafic trafifc traffci|caffirt ffaictr iarcfft iafctrf fftirca","train":"rtain tarin trian trani iratn|iartn rtian ranit narti ntria","travel":"rtavel tarvel trvael traevl travle|tvlrae erlatv rletav ralvte ltearv","turn":"utrn trun tunr nurt rutn|unrt urtn untr urnt rntu","two":"tow owt ttwo twwo twoo|wot otw","umbrella":"mubrella ubmrella umrbella umberlla umbrlela|mrullbae lbuamler almerlub mablulre learumlb","under":"udner unedr undre dnuer urden|eunrd runde duren unerd dreun","uniform":"nuiform uinform unfiorm uniofrm unifrom|ifnmruo fumnoir oriufnm murnifo oimrfun","unless":"nuless ulness unelss unlses enluss|lunsse seusnl lessun usensl sensul","until":"nutil utnil unitl untli intul|itunl ilutn tuinl uiltn tunil","up":"pu vp np uup uq|","use":"ues esu uuse usse usee|eus seu","used":"sued uesd usde dseu esud|udse desu sdue euds dsue","usually":"suually uusally usaully usulaly usualyl|sayulul ulalysu uallsyu yauusll suaylul","very":"evry vrey veyr yerv vyre|yevr yrev vrye eyrv eyvr","village":"ivllage vlilage vilalge villgae villaeg|gaellvi lvaelig avielgl vllaieg iaevlgl","visit":"ivsit vsiit viist visti sivit|sitiv ivtis tviis stiiv tvisi","visited":"ivsited vsiited viisted vistied visietd|ivdetsi tsievdi tvdisei sdievti devitsi","visiting":"ivsiting vsiiting viisting vistiing visiitng|vnitigis sviitgin igvsitni ingsviti vgiiisnt","walk":"awlk wlak wakl wkla lawk|wkal akwl alkw alwk lwak","walking":"awlking wlaking wakling walikng walkign|nakilwg aingwlk gkwnlai wginlak nwgakli","was":"aws wsa wwas waas|swa asw","water":"awter wtaer waetr watre wetar|ewrat wreta ewart etarw rewta","we":"ew ve wwe wa wc|","wear":"ewar waer wera reaw wrae|arew eraw erwa arwe rewa","week":"ewek weke keew wkee eewk|ewke ekew kwee eekw kewe","weekend":"ewekend wekeend weeeknd weekned weekedn|eednwke kenwede edwknee needwek eewedkn","went":"ewnt wnet wetn newt tenw|wnte nwet enwt tewn tnwe","were":"ewre wree weer rewe eerw|erwe reew erew eewr rwee","what":"hwat waht whta wtah thaw|tahw awth hawt twha twah","whatever":"hwatever wahtever whtaever whaetver whatveer|ewtrhave ewrthvea haretwve ehrwtvea twreaehv","when":"hwen wehn whne ehwn wneh|enwh ehnw hewn nehw nweh","where":"hwere wehre whree wheer eherw|ewerh rwhee erwhe erewh rehwe","who":"hwo woh ohw wwho whho|owh","will":"iwll wlil liwl lilw wlli|illw lwil lwli ilwl llwi","win":"iwn wni niw wwin wiin|nwi inw","window":"iwndow wnidow widnow winodw windwo|wodniw ndiwwo iwdnwo wdniwo inodww","wish":"iwsh wsih wihs whsi siwh|hwsi ihsw iwhs ishw sihw","with":"iwth wtih wiht whti hitw|thiw htwi wthi iwht twhi","work":"owrk wrok wokr rowk wkro|okwr wkor orkw orwk okrw","working":"owrking wroking wokring worikng workign|orkgiwn nwirgko wigoknr rgiokwn wgoiknr","works":"owrks wroks wokrs worsk wsrko|wrkso sowkr krows rswko sorwk","worth":"owrth wroth wotrh worht torwh|ohrwt otrhw hotwr ohtwr whrot","would":"owuld wuold wolud woudl uowld|owlud luowd duowl ldwuo oludw","written":"rwitten wirtten writetn writtne wnitter|ttrniew ttrneiw twterni niettwr enwitrt","year":"eyar yaer yera aeyr yrae|ayre aery arye yrea raey","years":"eyars yaers yeras yeasr ysare|sayre ryesa rsaey easry seray","yesterday":"eysterday yseterday yetserday yesetrday yestreday|sytraedey retsyyead eytsready tysydeaer ayrsydete","you":"oyu yuo uoy yyou yoou|ouy uyo","your":"oyur yuor yoru rouy uoyr|ouyr yuro oryu ruoy uyor","yours":"oyurs yuors yorus yousr rouys|sryuo suyro soruy uysro uorsy"};
+// HA-DATA-END
+// Her kelime bir etap ("I", "a" gibi tek harfliler baştan yerinde). Kutular: doğru yazım + hatalı yazımlar;
+// seviye yükseldikçe "yakın" (tek takas, ayırt etmesi zor) hatalar artar, "uzak" (karışık) olanlar azalır.
+const HA_MIX={A1:[2,9],A2:[4,7],B1:[6,5],B2:[8,3]},HA_SEEN=[];
+let haSayText="";
+function haSplit(en){return en.split(" ").map(t=>{const m=t.match(/^([^A-Za-z]*)([A-Za-z]+)([^A-Za-z]*)$/)||[t,"",t,""];return {pre:m[1],w:m[2],post:m[3],k:m[2].toLowerCase(),fix:m[2].length<2}})}
+function haTiles(k,lv){const [n,f]=(HA_D[k]||"|").split("|").map(x=>x?x.split(" "):[]),[a,b]=HA_MIX[lv]||HA_MIX.A2,all=n.concat(f);
+const take=(src,c)=>{const o=[];let p=[];for(let i=0;i<c&&src.length;i++){if(!p.length)p=shuf(src);o.push(p.pop())}return o};
+let d=take(n,Math.min(a,2*n.length)).concat(take(f,Math.min(b,2*f.length)));if(d.length<11)d=d.concat(take(all.length?all:[k+k.slice(-1)],11-d.length));   // küçük havuz aynı hatayı en çok iki kez verir
+return shuf([k].concat(d.slice(0,11)))}
+// Bir cümle seç (aynı oturumda tekrar etmemeye çalışır) ve her kelimesinin kutularını hazırla.
+function haRound(lv,used){const lvS=HA_S.filter(s=>s[0]===lv),fresh=lvS.filter(s=>!used.includes(s[1])&&!HA_SEEN.includes(s[1])),pool=fresh.length?fresh:lvS.filter(s=>!used.includes(s[1])),s=(pool.length?pool:lvS)[Math.floor(Math.random()*(pool.length||lvS.length))];
+HA_SEEN.push(s[1]);if(HA_SEEN.length>60)HA_SEEN.shift();return {e:s[1],t:s[2],g:haSplit(s[1]).map(x=>x.fix?0:haTiles(x.k,lv))}}
+const fmtS=ms=>(ms/1000).toFixed(1).replace(".",",")+" sn";
+
+// Oyun ekranı (tek başına ve sınıfta aynı): doğru kutu +100…500 puan (hızlı olan çok alır), yanlış kutu −50,
+// süre dolarsa kelime kırmızıyla açılır ve −150.
+const HA={tm:0,nt:0,on:false,
+stop(){clearTimeout(this.tm);clearTimeout(this.nt);this.on=false},
+play(r,o){this.stop();Object.assign(this,{r,o,toks:haSplit(r.e),i:-1,sc:0,red:0,miss:0,lock:false,on:true,t0:performance.now()});haSayText=r.e;
+this.st=this.toks.map(t=>t.fix?"fix":"");this.n=this.toks.filter(t=>!t.fix).length;
+show(`${topBar("Harf Avı",o.head())}<div class="tbar" id="htb"></div><section class="ha"><div class="hs"><p class="hs-tr"><b>Anlamı</b>${esc(r.t)}</p><p class="hs-en" id="hsen">${this.words()}</p></div><div id="hbody"></div></section>`,"aru-ha");this.next()},
+words(){return this.toks.map((t,j)=>{const s=this.st[j],shown=s&&s!=="";return `<span class="hw${s?" hw-"+s:""}${j===this.i&&!shown?" cur":""}" data-i="${j}">${esc(t.pre)}${shown?esc(t.w):`<i style="--n:${t.w.length}"></i>`}${esc(t.post)}</span>`}).join("")},
+done(){return this.st.filter(x=>x==="ok"||x==="red").length},
+next(){if(!this.on||cur!=="aru-ha")return;this.i=this.toks.findIndex((t,j)=>!this.st[j]);$("#hsen").innerHTML=this.words();if(this.i<0)return this.finish();
+const tiles=(this.r.g&&this.r.g[this.i])||haTiles(this.toks[this.i].k,"A2"),wide=Math.max(...tiles.map(w=>w.length))>7;
+$("#hbody").innerHTML=`<p class="hq"><b>${this.done()+1} / ${this.n}</b>Doğru yazılmış kelimeyi bul<span class="hpts" id="hpts" aria-live="polite"></span></p><div class="hg${wide?" w2":""}">${tiles.map(w=>`<button class="ht" data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div>`;
+$("#hbody").querySelectorAll(".ht").forEach(b=>b.onclick=()=>this.tap(b));
+$("#htb").innerHTML=`<i style="animation-duration:${this.o.T}s"></i>`;this.ts=performance.now();this.tm=setTimeout(()=>this.timeout(),this.o.T*1000)},
+pts(v){const e=$("#hpts");if(e){e.textContent=(v>0?"+":"−")+Math.abs(v);e.className="hpts "+(v>0?"up":"dn")}const h=$(".aq-top small");if(h)h.textContent=this.o.head()},
+tap(b){if(this.lock||!this.on)return;const k=this.toks[this.i].k;
+if(b.dataset.w===k){this.lock=true;clearTimeout(this.tm);const t=performance.now()-this.ts,p=Math.round(100+400*Math.max(0,1-t/(this.o.T*1000)));
+this.sc+=p;this.st[this.i]="ok";b.classList.add("hok");document.querySelectorAll(".ht").forEach(x=>x.disabled=true);this.pts(p);this.after(450)}
+else{b.classList.add("hno");b.disabled=true;this.miss++;this.sc=Math.max(0,this.sc-50);this.pts(-50)}},
+timeout(){if(!this.on||this.lock||cur!=="aru-ha")return;this.lock=true;this.red++;this.sc=Math.max(0,this.sc-150);this.st[this.i]="red";
+document.querySelectorAll(".ht").forEach(x=>{x.disabled=true;if(x.dataset.w===this.toks[this.i].k)x.classList.add("hred")});this.pts(-150);this.after(1400)},
+after(ms){const j=this.i;$("#hsen").innerHTML=this.words();const w=document.querySelector(`.hw[data-i="${j}"]`);if(w)w.classList.add("pop");
+const tb=$("#htb i");if(tb)tb.style.animationPlayState="paused";
+this.o.onProgress&&this.o.onProgress({w:this.done(),n:this.n,sc:this.sc,red:this.red});
+this.nt=setTimeout(()=>{this.lock=false;this.next()},ms)},
+finish(){this.on=false;clearTimeout(this.tm);$("#htb").innerHTML="";this.o.onDone({w:this.n,n:this.n,sc:this.sc,red:this.red,miss:this.miss,ms:Math.round(performance.now()-this.t0)})}};
+const haStats=o=>`<div class="hstat"><span><b>${fmtS(o.ms)}</b>süre</span><span><b>${o.sc}</b>puan</span><span class="${o.red?"hst-r":""}"><b>${o.red}</b>kırmızı</span></div>`;
+
+// ---- tek başına ----
+const HS={};
+function haSetup(){const s=ARU.st;show(`${topBar("Harf Avı","Tek başına")}<section class="aset">
+<p class="hint hhow">Her adımda karışık yazılmış kelimelerin arasında <b>bir tane doğru yazılmış</b> kelime var. Onu bul, cümleyi kelime kelime kur. Hızlı bulursan çok puan alırsın; süre dolarsa kelime kırmızıyla açılır ve puan düşer.</p>
+<h3>Seviye</h3>${chips("hlv",LV.map(([v])=>[v,v]),s.lv)}
+<h3>Cümle sayısı</h3>${chips("hcnt",[[1,"1"],[3,"3"],[5,"5"]],3)}
+<h3>Süre (her kelime)</h3>${chips("htm",[[15,"15 sn"],[20,"20 sn"],[30,"30 sn"],[45,"45 sn"],[60,"60 sn"]],30)}
+<button class="ab ab-y ab-w" data-aru="ha-go">Başla</button></section>`,"aru-hset")}
+function haSolo(){Object.assign(HS,{lv:chipVal("hlv")||ARU.st.lv,n:+chipVal("hcnt")||3,T:+chipVal("htm")||30,k:-1,score:0,red:0,ms:0,used:[]});haSoloNext()}
+function haSoloNext(){HS.k++;if(HS.k>=HS.n)return haSoloEnd();const r=haRound(HS.lv,HS.used);HS.used.push(r.e);
+HA.play(r,{T:HS.T,head:()=>`Cümle ${HS.k+1} / ${HS.n} · ${HS.score+HA.sc} puan`,onDone:o=>{HS.score+=o.sc;HS.red+=o.red;HS.ms+=o.ms;
+$("#hbody").innerHTML=`<div class="hsum"><p class="ey">Cümle tamam</p>${haStats(o)}<button class="ab ab-o hsay" data-aru="ha-say">${ai("sound",20)} Cümleyi dinle</button><button class="ab ab-y ab-w" data-aru="ha-next">${HS.k+1<HS.n?"Sonraki cümle":"Sonuç"}</button></div>`;
+const h=$(".aq-top small");if(h)h.textContent=`Cümle ${HS.k+1} / ${HS.n} · ${HS.score} puan`;TTS.say(r.e,false,false)}})}
+function haSoloEnd(){const xp=Math.round(HS.score/100)+HS.n*2;aruGain(xp,"ha-"+HS.lv,HS.score);
+show(`${topBar("Harf Avı","Bitti")}<section class="aend"><p class="ey">Sonuç · ${HS.lv}</p><h2 class="sf">${HS.score} <em>puan</em></h2><p>${HS.n} cümle · ${fmtS(HS.ms)} · ${HS.red} kırmızı kelime · +${xp} XP</p><div class="am-b"><button class="ab ab-y" data-aru="ha">Tekrar</button><button class="ab ab-o" data-aru="home">Arugame</button></div></section>`,"aru-end")}
+
+// ---- sınıfta (Arena): herkes aynı cümleyi aynı kutularla kendi hızında kurar ----
+// Kurucu (HH) ilerlemeleri toplar; ilk bitiren üç kişiye +300/+200/+100 hız bonusu. Her yayın tüm durumu taşır,
+// böylece arada kaçan bir mesaj oyunu bozmaz.
+const HH={pt:0,last:0,
+start(){const s=Host.set,used=[];Object.values(Host.players).forEach(p=>{p.score=0;p.streak=0});
+Host.h={gid:rid(),k:-1,total:s.hcount,T:s.htime,lv:s.hlv,rounds:[]};for(let i=0;i<s.hcount;i++){const r=haRound(s.hlv,used);used.push(r.e);Host.h.rounds.push(r)}this.next()},
+next(){const h=Host.h;if(!h)return;clearTimeout(Host.tm);h.k++;if(h.k>=h.total){Host.h=null;return Host.end()}
+h.ph="play";h.done=0;h.n=haSplit(h.rounds[h.k].e).filter(t=>!t.fix).length;Host.phase="h";
+Object.values(Host.players).forEach(p=>p.h={w:0,sc:0,red:0,done:false,ms:0,ord:0,bonus:0});
+this.push(true);Host.tm=setTimeout(()=>this.res(),(h.n*h.T+8)*1000)},
+board(){return Object.values(Host.players).map(p=>{const x=p.h||{};return {id:p.id,name:p.name,w:x.w||0,sc:x.sc||0,red:x.red||0,done:!!x.done,ord:x.ord||0,bonus:x.bonus||0,ms:x.ms||0,score:p.score}})},
+msg(){const h=Host.h,r=h.rounds[h.k];return {type:"h",gid:h.gid,ph:h.ph,k:h.k,total:h.total,T:h.T,lv:h.lv,n:h.n,r:h.ph==="play"?r:{e:r.e,t:r.t},b:this.board()}},
+go(){this.last=Date.now();if(Host.h)Host.send(this.msg())},
+push(now){if(now){clearTimeout(this.pt);this.pt=0;return this.go()}if(this.pt)return;this.pt=setTimeout(()=>{this.pt=0;this.go()},Math.max(0,600-(Date.now()-this.last)))},
+prog(m){const h=Host.h;if(!h||h.ph!=="play"||m.gid!==h.gid||m.k!==h.k)return;const p=Host.players[m.id];if(!p)return;if(!p.h)p.h={w:0,sc:0,red:0,done:false,ms:0,ord:0,bonus:0};if(p.h.done)return;
+p.h.w=Math.max(0,Math.min(+m.w||0,h.n));p.h.sc=Math.max(0,Math.min(+m.sc||0,500*h.n));p.h.red=Math.max(0,+m.red||0);
+if(m.done){p.h.done=true;p.h.ms=Math.max(0,+m.ms||0);p.h.ord=++h.done;p.h.bonus=[300,200,100][p.h.ord-1]||0}
+if(Object.values(Host.players).every(q=>q.h&&q.h.done))return this.res();this.push(!!m.done)},
+res(){const h=Host.h;if(!h||h.ph!=="play")return;clearTimeout(Host.tm);clearTimeout(this.pt);this.pt=0;h.ph="res";Host.phase="hr";
+Object.values(Host.players).forEach(p=>{const x=p.h||{};p.score+=(x.sc||0)+(x.bonus||0)});this.push(true)}};
+
+const HM={gid:null,k:-1,done:false,reset(){this.gid=null;this.k=-1;this.done=false}};
+function haMsg(m){if(admin())return m.ph==="res"?haRes(m):haBoard(m);
+if(m.ph==="play"){if(HM.gid!==m.gid||HM.k!==m.k){HM.gid=m.gid;HM.k=m.k;HM.done=false;HM.m=m;const me=Arena.me,base=((m.b||[]).find(p=>me&&p.id===me.id)||{}).score||0;
+TTS.hush();HA.play(m.r,{T:m.T,head:()=>`Cümle ${m.k+1} / ${m.total} · ${base+HA.sc} puan`,onProgress:o=>haSend(m,o,false),onDone:o=>{HM.done=true;haSend(m,o,true);haWait(HM.m)}})}
+else{HM.m=m;if(HM.done)haWait(m)}}
+else if(m.ph==="res"){if(HM.gid===m.gid&&HM.k===m.k&&cur==="aru-hr")return;HM.gid=m.gid;HM.k=m.k;HM.done=true;HA.stop();haRes(m)}}
+function haSend(m,o,done){const me=Arena.me;if(!me)return;const msg={type:"hp",gid:m.gid,id:me.id,k:m.k,w:o.w,sc:o.sc,red:o.red,ms:o.ms||0,done};if(isHost())Host.onMsg(msg);else if(Arena.net)Arena.net.send(msg)}
+function haRows(m){const me=Arena.me,n=m.n||1;return [...(m.b||[])].sort((a,b)=>(b.done-a.done)||(a.done&&b.done?a.ord-b.ord:0)||(b.w-a.w)||(b.sc-a.sc)).map(p=>`<li${me&&p.id===me.id?' class="me"':""}><span class="hlb-n">${esc(p.name)}</span><i class="hlb-bar"><i style="width:${Math.round(Math.min(1,p.w/n)*100)}%"></i></i><b>${p.done?(p.ord?p.ord+".":"✓"):p.w+"/"+n}</b></li>`).join("")}
+const haCount=m=>`${(m.b||[]).filter(p=>p.done).length} / ${(m.b||[]).length} bitti`;
+function haWait(m){const body=$("#hbody");if(!body||cur!=="aru-ha")return;const me=Arena.me,mine=(m.b||[]).find(p=>me&&p.id===me.id)||{};
+if(!$("#hwait"))body.innerHTML=`<div class="hsum" id="hwait"><p class="ey" id="hwt"></p><ol class="hlb" id="hlive"></ol>${isHost()?`<button class="ab ab-o ab-w" data-aru="ha-stop">Süreyi bitir</button>`:`<p class="hint">Herkes bitirince sonuçlar açılacak.</p>`}</div>`;
+$("#hwt").textContent=mine.done&&mine.ord?`Bitirdin · ${mine.ord}. sıradasın`:"Bitirdin · diğerleri bekleniyor";$("#hlive").innerHTML=haRows(m)}
+function haBoard(m){if(cur==="aru-hb"&&HM.gid===m.gid&&HM.k===m.k){const l=$("#hlive");if(l)l.innerHTML=haRows(m);const c=$("#hcnt");if(c)c.textContent=haCount(m);return}
+HM.gid=m.gid;HM.k=m.k;haSayText=m.r.e;TTS.hush();
+show(`${topBar("Harf Avı",`Cümle ${m.k+1} / ${m.total} · her kelime ${m.T} sn`)}<section class="ha"><div class="hs"><p class="hs-tr"><b>Anlamı</b>${esc(m.r.t)}</p><p class="hs-en">${esc(m.r.e)}</p></div>
+<p class="hq"><b id="hcnt">${haCount(m)}</b>Öğrenciler cümleyi kuruyor</p><ol class="hlb" id="hlive">${haRows(m)}</ol><button class="ab ab-o ab-w" data-aru="ha-stop">Süreyi bitir</button></section>`,"aru-hb")}
+function haRes(m){const me=Arena.me,b=m.b||[],rk=[...b].sort((x,y)=>y.score-x.score),mine=me?b.find(p=>p.id===me.id):null,last=m.k+1>=m.total;haSayText=m.r.e;HM.gid=m.gid;HM.k=m.k;
+show(`${topBar("Harf Avı",`Cümle ${m.k+1} / ${m.total} · sonuç`)}<section class="ha"><div class="hs"><p class="hs-tr"><b>Anlamı</b>${esc(m.r.t)}</p><p class="hs-en">${esc(m.r.e)}</p></div>
+<button class="ab ab-o hsay" data-aru="ha-say">${ai("sound",20)} Cümleyi dinle</button>
+${mine?`<div class="fbx ${mine.done&&!mine.red?"fy":"fn"} big"><b>+${mine.sc+mine.bonus} puan</b><span>${mine.ord?`${mine.ord}. bitirdin${mine.bonus?` · hız bonusu +${mine.bonus}`:""}`:"Süre bitti"} · ${mine.red} kırmızı kelime</span></div>`:""}
+<h3 class="sh2 sf">Sıralama</h3><ol class="atop">${rk.map((p,i)=>`<li${me&&p.id===me.id?' class="me"':""}><span>${i+1}</span>${esc(p.name)}<b>${p.score}</b></li>`).join("")}</ol>
+${isHost()?`<button class="ab ab-y ab-w" data-aru="ha-mnext">${last?"Sonuçları göster":"Sonraki cümle"}</button>`:`<p class="hint">${last?"Öğretmen sonuçları açacak.":"Öğretmen bir sonraki cümleyi açacak."}</p>`}</section>`,"aru-hr")}
+
 // ---------- Arena: canlı yarışma ----------
 // Bağlantılar: local = aynı sınıf, internetsiz (telefonlar Bluetooth / Wi-Fi ile; en çok 7 oyuncu + kurucu),
 // online = Firebase Realtime Database (her yerden, oyuncu sınırı yok). İkisi de aynı mesajları taşır.
@@ -2873,62 +3164,62 @@ es.addEventListener("auth_revoked",()=>{es.close();this.exp=0;if(this.h)this.str
 async open(role,code,name,h){this.h=h;this.role=role;this.code=code;this.es=[];this.seq=0;this.last=-1;this.seen=new Set();
 try{if(role==="host"){await this.req(code+"/meta","PUT",{at:{".sv":"timestamp"},host:name});
 await this.stream(code+"/in",d=>{if(d.path==="/"){if(d.data&&typeof d.data==="object")Object.keys(d.data).forEach(k=>this.inbox(k,d.data[k]))}else{const p=d.path.split("/");if(p.length===2)this.inbox(p[1],d.data)}})}
-else{const m=await this.req(code+"/meta","GET");if(!m)return h.err("Bu kodla açık bir online oda yok.");
+else{const m=await this.req(code+"/meta","GET");if(!m)return h.err("Bu kodla açık bir online sınıf yok.");
 await this.stream(code+"/b",d=>{if(d.path!=="/"||!d.data)return;const {s,m}=d.data;if(s>this.last){this.last=s;this.h&&this.h.msg(m)}});h.peer&&h.peer({state:"connected"})}}
 catch(e){h.err("Online bağlantı kurulamadı ("+e.message+"). İnternetini ve Firebase ayarını kontrol et.")}},
 inbox(k,v){if(!v||this.seen.has(k))return;this.seen.add(k);this.h&&this.h.msg(v)},
 send(m){if(!this.code)return;if(this.role==="host")this.req(this.code+"/b","PUT",{s:++this.seq,m}).catch(()=>{});else this.req(this.code+"/in","POST",m).catch(()=>{})},
 close(){(this.es||[]).forEach(e=>e.close());this.es=[];const c=this.code,hst=this.role==="host";this.code=null;this.h=null;if(hst&&c)this.req(c,"DELETE").catch(()=>{})}};
 
-function arenaCreate(){const online=!!NET.online.cfg();show(`${topBar("Arena","Oda kur")}<section class="aset">
+function arenaCreate(){const online=!!NET.online.cfg();show(`${topBar("Arena","Sınıf kur")}<section class="aset">
 <h3>Bağlantı</h3>${chips("mode",[["local",`${ai("wifi",18)} Sınıf içi`],["online",`${ai("globe",18)} Online`]],"local")}<p class="hint" id="mh">Aynı ortamdaki telefonlar internetsiz bağlanır (en çok 7 oyuncu).</p>
-<h3>Seviye</h3>${chips("lv",[["OWN","Herkes kendi seviyesinde"],["MIX","Karışık"],...LV.map(([v])=>[v,v])],"OWN")}
-<h3>Soru sayısı</h3>${chips("cnt",[[5,"5"],[10,"10"],[15,"15"],[20,"20"]],10)}
-<h3>Süre (her soru)</h3>${chips("tm",[[10,"10 sn"],[15,"15 sn"],[20,"20 sn"],[30,"30 sn"]],20)}
-<h3>Soru türleri</h3><div class="ach" data-name="ty" data-multi="1">${Object.entries(KIND).map(([k,l])=>`<button type="button" class="${k!=="l"?"on":""}" data-v="${k}">${l}</button>`).join("")}</div>
-<h3>Rolün</h3>${chips("role",[["play","Oyuncu olarak katıl"],["admin","Yalnız yönet"]],"play")}
-<button class="ab ab-y ab-w" data-aru="host-go">Odayı kur</button></section>`,"aru-set");
-const mh=$("#mh");document.querySelector('.ach[data-name="mode"]').addEventListener("click",()=>{const m=chipVal("mode");mh.textContent=m==="online"?(online?"Oyuncular internetten, her yerden katılır.":"Online oda için Firebase ayarı gerekiyor (README'de anlatılıyor). Şimdilik sınıf içi oynayabilirsin."):"Aynı ortamdaki telefonlar internetsiz bağlanır (en çok 7 oyuncu)."})}
-function arenaJoin(){show(`${topBar("Arena","Odaya katıl")}<section class="aset"><h3>Bağlantı</h3>${chips("mode",[["local",`${ai("wifi",18)} Sınıf içi`],["online",`${ai("globe",18)} Online`]],"local")}
+<h3>Rolün</h3>${chips("role",[["admin","Öğretmen olarak yönet"],["play","Ben de oynayayım"]],"admin")}
+<p class="hint">Oyunu (bilgi yarışması ya da Harf Avı) ve ayarlarını sınıf kurulunca seçersin.</p>
+<button class="ab ab-y ab-w" data-aru="host-go">Sınıfı kur</button></section>`,"aru-set");
+const mh=$("#mh");document.querySelector('.ach[data-name="mode"]').addEventListener("click",()=>{const m=chipVal("mode");mh.textContent=m==="online"?(online?"Öğrenciler internetten, her yerden katılır.":"Online sınıf için Firebase ayarı gerekiyor (README'de anlatılıyor). Şimdilik sınıf içi oynayabilirsin."):"Aynı ortamdaki telefonlar internetsiz bağlanır (en çok 7 oyuncu)."})}
+function arenaJoin(){show(`${topBar("Arena","Sınıfa katıl")}<section class="aset"><h3>Bağlantı</h3>${chips("mode",[["local",`${ai("wifi",18)} Sınıf içi`],["online",`${ai("globe",18)} Online`]],"local")}
 <h3>Oda kodu</h3><input class="acode" id="acode" inputmode="numeric" maxlength="6" placeholder="Kodu yaz" autocomplete="off"><p class="hint">Oyuncu adın: <b>${esc(ARU.st.name)}</b> · seviyen: <b>${ARU.st.lv}</b></p><p class="er" id="aer" role="alert"></p>
 <button class="ab ab-y ab-w" data-aru="join-go">Katıl</button></section>`,"aru-set")}
 
 const Arena={net:null,role:null,me:null,
 transport(mode){return window.ARU_TEST_NET||NET[mode]},
-leave(silent){if(this.net){try{if(this.role==="player"&&this.me)this.net.send({type:"leave",id:this.me.id})}catch(e){}this.net.close()}clearTimeout(Host.tm);clearTimeout(this.qtm);this.net=null;this.role=null;Host.phase=null},
-host(){const mode=chipVal("mode")||"local";if(mode==="online"&&!NET.online.cfg()&&!window.ARU_TEST_NET){const h=$("#mh");if(h)h.textContent="Online oda için Firebase ayarı gerekiyor; şimdilik Sınıf içi seç.";return}
-const set={mode,lv:chipVal("lv")||"OWN",count:+chipVal("cnt")||10,time:+chipVal("tm")||20,types:chipVals("ty"),role:chipVal("role")||"play"};
+leave(silent){if(this.net){try{if(this.role==="player"&&this.me)this.net.send({type:"leave",id:this.me.id})}catch(e){}this.net.close()}clearTimeout(Host.tm);clearTimeout(this.qtm);HA.stop();clearTimeout(HH.pt);HH.pt=0;Host.h=null;HM.reset();this.net=null;this.role=null;Host.phase=null},
+host(){const mode=chipVal("mode")||"local";if(mode==="online"&&!NET.online.cfg()&&!window.ARU_TEST_NET){const h=$("#mh");if(h)h.textContent="Online sınıf için Firebase ayarı gerekiyor; şimdilik Sınıf içi seç.";return}
+const R=ARU.st.room||{},one=(v,ok,d)=>ok.includes(v)?v:d,ty=Array.isArray(R.types)?R.types.filter(k=>KIND[k]):[];
+const set={mode,role:chipVal("role")||"admin",game:one(R.game,["quiz","harf"],"quiz"),lv:one(R.lv,["OWN","MIX","A1","A2","B1","B2"],"OWN"),count:one(R.count,[5,10,15,20],10),time:one(R.time,[10,15,20,30],20),types:ty.length?ty:["g","v","r","p"],
+hlv:one(R.hlv,["A1","A2","B1","B2"],ARU.st.lv),hcount:one(R.hcount,[1,3,5],3),htime:one(R.htime,[15,20,30,45,60],30)};
 set.code=String(Math.floor((mode==="online"?100000:1000)+Math.random()*(mode==="online"?900000:9000)));
 this.leave(true);this.role="host";this.me=set.role==="play"?{id:rid(),name:ARU.st.name,lv:ARU.st.lv}:null;this.net=this.transport(mode);
 Host.init(set,this.net,this.me);
 this.net.open("host",set.code,ARU.st.name,{msg:m=>Host.onMsg(m),peer:()=>{},err:t=>arenaError(t)});Host.lobby()},
 join(){const mode=chipVal("mode")||"local",code=($("#acode").value||"").replace(/\D/g,""),er=$("#aer");
-if(code.length<4){er.textContent="Oda kodunu yaz.";return}if(mode==="online"&&!NET.online.cfg()&&!window.ARU_TEST_NET){er.textContent="Online oyun için Firebase ayarı gerekiyor; Sınıf içi seç.";return}
+if(code.length<4){er.textContent="Sınıf kodunu yaz.";return}if(mode==="online"&&!NET.online.cfg()&&!window.ARU_TEST_NET){er.textContent="Online oyun için Firebase ayarı gerekiyor; Sınıf içi seç.";return}
 this.leave(true);this.role="player";this.me={id:rid(),name:ARU.st.name,lv:ARU.st.lv};this.code=code;this.net=this.transport(mode);
-show(`${topBar("Arena","Oda "+code)}<section class="alob"><div class="spin"></div><p>Odaya bağlanılıyor…</p><p class="hint">Sınıf içi oyunda kurucuyla aynı ortamda olmalısın.</p></section>`,"aru-lobby");
-this.net.open("join",code,this.me.name,{msg:m=>this.onMsg(m),peer:o=>{if(o.state==="connected")this.net.send({type:"join",id:this.me.id,name:this.me.name,lv:this.me.lv})},err:t=>arenaError(t)});
-this.qtm=setTimeout(()=>{if(cur==="aru-lobby"&&!this.joined)arenaError("Oda bulunamadı. Kodu ve bağlantı türünü kontrol et.")},25000)},
-onMsg(m){if(!m||!m.type)return;if(this.role==="host"&&["lobby","q","r","end"].includes(m.type)&&m!==Host.lastSent)return;
-if(["join","ans","leave"].includes(m.type))return;          // oyuncuların birbirine giden mesajları (sınıf içi bağlantı)
+show(`${topBar("Arena","Sınıf "+code)}<section class="alob"><div class="spin"></div><p>Sınıfa bağlanılıyor…</p><p class="hint">Sınıf içi oyunda kurucuyla aynı ortamda olmalısın.</p></section>`,"aru-lobby");
+this.net.open("join",code,this.me.name,{msg:m=>this.onMsg(m),peer:o=>{if(o.state==="connected")this.net.send({type:"join",id:this.me.id,name:this.me.name,lv:this.me.lv,av:avClean(ARU.st.av)})},err:t=>arenaError(t)});
+this.qtm=setTimeout(()=>{if(cur==="aru-lobby"&&!this.joined)arenaError("Sınıf bulunamadı. Kodu ve bağlantı türünü kontrol et.")},25000)},
+onMsg(m){if(!m||!m.type)return;if(this.role==="host"&&["lobby","q","r","end","h"].includes(m.type)&&m!==Host.lastSent)return;
+if(["join","ans","leave","hp"].includes(m.type))return;          // oyuncuların birbirine giden mesajları (sınıf içi bağlantı)
 if(m.type==="lobby"){if(this.me&&m.players.some(p=>p.id===this.me.id))this.joined=true;arenaLobby(m)}
 else if(m.type==="q"){this.n=m.n;this.answered=false;this.t0=performance.now();arenaQ(m)}
-else if(m.type==="r")arenaR(m);else if(m.type==="end")arenaEnd(m)},
+else if(m.type==="r")arenaR(m);else if(m.type==="end")arenaEnd(m);else if(m.type==="h")haMsg(m)},
 myKey(m){const ks=Object.keys(m.qs||m.c||{});return this.me&&ks.includes(this.me.lv)?this.me.lv:ks[0]},
 answer(i){if(this.answered||!this.me)return;this.answered=true;const msg={type:"ans",id:this.me.id,n:this.n,i,t:Math.round(performance.now()-this.t0)};
 if(this.role==="host")Host.onMsg(msg);else this.net.send(msg);
 document.querySelectorAll(".at").forEach((b,j)=>{b.disabled=true;b.classList.add(j===i?"pick":"dim")});const w=$("#aw2");if(w)w.hidden=false}};
 
-const Host={init(set,net,me){this.set=set;this.net=net;this.players={};this.n=-1;this.qs=[];this.answers={};this.phase="lobby";if(me)this.players[me.id]=Object.assign({score:0,streak:0},me)},
+const Host={init(set,net,me){this.set=set;this.net=net;this.players={};this.n=-1;this.qs=[];this.answers={};this.phase="lobby";this.h=null;if(me)this.players[me.id]=Object.assign({score:0,streak:0},me)},
 send(m){this.lastSent=m;this.net&&this.net.send(m);Arena.onMsg(m)},
-list(){return Object.values(this.players).map(({id,name,lv,score})=>({id,name,lv,score}))},
-lobby(){this.phase="lobby";this.send({type:"lobby",players:this.list(),set:{code:this.set.code,mode:this.set.mode,lv:this.set.lv,count:this.set.count,time:this.set.time}})},
-onMsg(m){if(!m||!this.set)return;if(m.type==="join"){if(!this.players[m.id])this.players[m.id]={id:m.id,name:String(m.name||"Oyuncu").slice(0,20),lv:LV.some(l=>l[0]===m.lv)?m.lv:"A1",score:0,streak:0};if(this.phase==="lobby")this.lobby()}
+list(){return Object.values(this.players).map(({id,name,lv,score,av})=>({id,name,lv,score,av}))},
+lobby(){this.phase="lobby";this.h=null;const s=this.set;this.send({type:"lobby",players:this.list(),t:{name:ARU.st.name||"Öğretmen",av:avClean(ARU.st.av)},tid:Arena.me?Arena.me.id:null,set:{code:s.code,mode:s.mode,game:s.game,lv:s.lv,count:s.count,time:s.time,hlv:s.hlv,hcount:s.hcount,htime:s.htime}})},
+onMsg(m){if(!m||!this.set)return;if(m.type==="join"){if(!this.players[m.id])this.players[m.id]={id:m.id,name:String(m.name||"Oyuncu").slice(0,20),lv:LV.some(l=>l[0]===m.lv)?m.lv:"A1",score:0,streak:0,av:avClean(m.av)};if(this.phase==="lobby")this.lobby()}
 else if(m.type==="leave"){if(this.phase==="lobby"){delete this.players[m.id];this.lobby()}}
+else if(m.type==="hp")HH.prog(m)
 else if(m.type==="ans"){if(this.phase!=="q"||m.n!==this.n||!this.players[m.id]||this.answers[m.id])return;this.answers[m.id]={i:+m.i,t:Math.max(0,Math.min(+m.t||0,this.set.time*1000))};
 const c=$("#acnt");if(c)c.textContent=`${Object.keys(this.answers).length} / ${Object.keys(this.players).length} cevap`;
 if(Object.keys(this.answers).length>=Object.keys(this.players).length)this.reveal()}},
 key(p){return this.set.lv==="OWN"?p.lv:this.set.lv},
-start(){const ps=Object.values(this.players);if(!ps.length)return;const keys=this.set.lv==="OWN"?[...new Set(ps.map(p=>p.lv))]:[this.set.lv],per={};
+start(){const ps=Object.values(this.players);if(!ps.length)return;if(this.set.game==="harf")return HH.start();const keys=this.set.lv==="OWN"?[...new Set(ps.map(p=>p.lv))]:[this.set.lv],per={};
 keys.forEach(k=>per[k]=pick(k,this.set.count,this.set.types.length?this.set.types:["g","v","r"]));const n=Math.min(...keys.map(k=>per[k].length));
 this.qs=[];for(let i=0;i<n;i++){const q={};keys.forEach(k=>q[k]=per[k][i]);this.qs.push(q)}ps.forEach(p=>{p.score=0;p.streak=0});this.n=-1;this.next()},
 next(){clearTimeout(this.tm);this.n++;if(this.n>=this.qs.length)return this.end();this.phase="q";this.answers={};const q=this.qs[this.n],pub={};
@@ -2941,18 +3232,47 @@ if(ok){p.streak++;pts=Math.round(1000*(1-a.t/T/2))+Math.min(p.streak-1,5)*100}el
 const rank=this.list().sort((a,b)=>b.score-a.score);rank.forEach((p,i)=>{res[p.id].rank=i+1});
 this.send({type:"r",n:this.n,total:this.qs.length,c,x,res,dist,np:rank.length,top:rank.slice(0,5).map(p=>({name:p.name,score:p.score}))})},
 end(){this.phase="end";clearTimeout(this.tm);const rank=this.list().sort((a,b)=>b.score-a.score);this.send({type:"end",rank:rank.map(p=>({id:p.id,name:p.name,lv:p.lv,score:p.score}))})},
-again(){this.phase="lobby";Object.values(this.players).forEach(p=>{p.score=0;p.streak=0});this.lobby()}};
+again(){this.phase="lobby";Object.values(this.players).forEach(p=>{p.score=0;p.streak=0});this.lobby()},
+// sınıf lobisindeki oyun paneli: seçimler hemen ayarlara yazılır, öğrencilere de gider, bir dahaki sınıf için saklanır
+panel(){const s=this.set;if(!s)return;s.game=chipVal("game")||s.game;s.lv=chipVal("lv")||s.lv;s.count=+chipVal("cnt")||s.count;s.time=+chipVal("tm")||s.time;const ty=chipVals("ty");if(ty.length)s.types=ty;
+s.hlv=chipVal("hlv")||s.hlv;s.hcount=+chipVal("hcnt")||s.hcount;s.htime=+chipVal("htm")||s.htime;
+document.querySelectorAll("#agp [data-g]").forEach(d=>d.hidden=d.dataset.g!==s.game);
+ARU.st.room={game:s.game,lv:s.lv,count:s.count,time:s.time,types:s.types,hlv:s.hlv,hcount:s.hcount,htime:s.htime};aruSave();if(this.phase==="lobby")this.lobby()}};
 
 const isHost=()=>Arena.role==="host",admin=()=>isHost()&&!Arena.me;
 const LVL={OWN:"Herkes kendi seviyesinde",MIX:"Karışık"};
 function arenaError(t){Arena.leave(true);show(`${topBar("Arena","Bağlantı")}<section class="alob"><p class="er">${esc(t)}</p><div class="am-b"><button class="ab ab-y" data-aru="join">Tekrar dene</button><button class="ab ab-o" data-aru="home">Arugame</button></div></section>`,"aru-err")}
-function arenaLobby(m){const s=m.set||{},ps=m.players||[];
-show(`${topBar("Arena",isHost()?"Oda kurucusu":"Oyuncu")}<section class="alob">
-<p class="ey">${s.mode==="online"?"Online oda":"Sınıf içi oda"}</p><div class="acodebig sf">${esc(s.code||Arena.code||"")}</div>
-<p class="hint">${isHost()?"Oyuncular Arugame › Arena › Odaya katıl'dan bu kodu yazsın.":"Kurucunun oyunu başlatmasını bekliyorsun."}</p>
-<p class="asum">${LVL[s.lv]||s.lv} · ${s.count} soru · ${s.time} sn</p>
-<div class="apl"><h3>${ai("users",18)} ${ps.length} oyuncu</h3>${ps.map(p=>`<span class="pl${Arena.me&&p.id===Arena.me.id?" me":""}">${esc(p.name)}<small>${p.lv}</small></span>`).join("")||`<p class="hint">Henüz kimse yok.</p>`}</div>
-${isHost()?`<button class="ab ab-y ab-w" data-aru="start"${ps.length?"":" disabled"}>Oyunu başlat</button>`:""}</section>`,"aru-lobby")}
+const setSum=s=>s.game==="harf"?`Harf Avı · ${s.hlv} · ${s.hcount} cümle · her kelime ${s.htime} sn`:`Bilgi yarışması · ${LVL[s.lv]||s.lv} · ${s.count} soru · ${s.time} sn`;
+const plList=ps=>`<h3>${ai("users",18)} ${ps.length} oyuncu</h3>${ps.map(p=>`<span class="pl${Arena.me&&p.id===Arena.me.id?" me":""}">${esc(p.name)}<small>${p.lv}</small></span>`).join("")||`<p class="hint">Henüz kimse yok.</p>`}`;
+// Oyuncuların karakteri ağdan gelir: yalnızca bilinen alanlar, kısa değerler (3B modül eksik/yanlış olanı varsayılanla doldurur).
+const avClean=a=>{if(!a||typeof a!=="object")return null;const str=v=>typeof v==="string"&&/^[a-z_]{1,20}$/.test(v)?v:undefined,num=v=>Number.isInteger(v)&&v>=0&&v<16?v:undefined;
+const o={g:a.g==="f"?"f":"m",skin:num(a.skin),hair:str(a.hair),hairC:num(a.hairC),eye:num(a.eye),fit:str(a.fit)};for(const k in o)if(o[k]===undefined)delete o[k];return o};
+// Lobideki 3B sınıf: modül ilk açılışta yüklenir; yüklenemezse kutu gizlenir, oyuncu listesi yine görünür.
+const CLS={c:null,m:null,
+data(m){const s=m.set||{},me=Arena.me,t=m.t||{};return {code:String(s.code||Arena.code||""),game:s.game==="harf"?"harf":"quiz",teacher:{name:String(t.name||"Öğretmen").slice(0,20),av:avClean(t.av),me:isHost()},
+students:(m.players||[]).filter(p=>p.id!==m.tid).map(p=>({id:String(p.id),name:String(p.name||"").slice(0,20),av:avClean(p.av),me:!!me&&p.id===me.id}))}},
+show(m){this.m=m;const el=$("#cls");if(!el)return;
+if(this.c&&this.c.host===el&&!this.c.disposed){this.c.update(this.data(m));return}
+if(el.dataset.on)return;el.dataset.on="1";
+A3.load().then(()=>{if(!el.isConnected)return;try{this.c=new ARU3D.Classroom(el);this.c.update(this.data(this.m))}catch(e){el.hidden=true}}).catch(()=>{el.hidden=true})}};
+function gamePanel(s,np){return `<div class="aset agp" id="agp"><h3>Oyun</h3>${chips("game",[["quiz","Bilgi yarışması"],["harf","Harf Avı"]],s.game)}
+<div data-g="quiz"${s.game==="quiz"?"":" hidden"}><h3>Seviye</h3>${chips("lv",[["OWN","Herkes kendi seviyesinde"],["MIX","Karışık"],...LV.map(([v])=>[v,v])],s.lv)}
+<h3>Soru sayısı</h3>${chips("cnt",[[5,"5"],[10,"10"],[15,"15"],[20,"20"]],s.count)}
+<h3>Süre (her soru)</h3>${chips("tm",[[10,"10 sn"],[15,"15 sn"],[20,"20 sn"],[30,"30 sn"]],s.time)}
+<h3>Soru türleri</h3><div class="ach" data-name="ty" data-multi="1">${Object.entries(KIND).map(([k,l])=>`<button type="button" class="${s.types.includes(k)?"on":""}" data-v="${k}">${l}</button>`).join("")}</div></div>
+<div data-g="harf"${s.game==="harf"?"":" hidden"}><h3>Seviye (herkese aynı cümle)</h3>${chips("hlv",LV.map(([v])=>[v,v]),s.hlv)}
+<h3>Cümle sayısı</h3>${chips("hcnt",[[1,"1"],[3,"3"],[5,"5"]],s.hcount)}
+<h3>Süre (her kelime)</h3>${chips("htm",[[15,"15 sn"],[20,"20 sn"],[30,"30 sn"],[45,"45 sn"],[60,"60 sn"]],s.htime)}</div>
+<button class="ab ab-y ab-w" data-aru="start"${np?"":" disabled"}>Oyunu başlat</button></div>`}
+function arenaLobby(m){const s=m.set||{},ps=m.players||[];HM.reset();
+if(cur==="aru-lobby"&&$("#apl")){$("#apl").innerHTML=plList(ps);const a=$("#asum");if(a)a.textContent=setSum(s);const b=$('[data-aru="start"]');if(b)b.disabled=!ps.length;CLS.show(m);return}
+show(`${topBar("Arena",isHost()?"Sınıf kurucusu":"Oyuncu")}<section class="alob">
+<p class="ey">${s.mode==="online"?"Online sınıf":"Sınıf içi"}</p><div class="acodebig sf">${esc(s.code||Arena.code||"")}</div>
+<p class="hint">${isHost()?"Öğrenciler Arugame › Arena › Sınıfa katıl'dan bu kodu yazsın.":"Öğretmenin oyunu başlatmasını bekliyorsun."}</p>
+${isHost()?"":`<p class="asum" id="asum">${setSum(s)}</p>`}
+<div class="cls" id="cls" aria-hidden="true"><p class="cls-ld">Sınıf hazırlanıyor…</p></div>
+<div class="apl" id="apl">${plList(ps)}</div>
+${isHost()?gamePanel(Host.set,ps.length):""}</section>`,"aru-lobby");CLS.show(m)}
 function arenaQ(m){const k=Arena.myKey(m),q=m.qs[k],adm=admin();clearTimeout(Arena.qtm);TTS.hush();
 const head=`${topBar("Arena",`Soru ${m.n+1} / ${m.total}`)}${timerBar(m.T)}`;
 if(adm){const multi=Object.keys(m.qs).length>1;
