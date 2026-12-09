@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- SUBMARIN preset template: every sound parameter at its default, with what it does.
+     Copy this file, change the values, save it as "<Preset Name>.sbmpreset" (the file name is the name
+     shown in the preset menu) in Documents/Dript Audio/SUBMARIN/Presets/. A missing Param loads at its
+     default; a value outside its range is clamped (and snapped to the step). Choices are written as their
+     index number. Oversampling and Bypass are not part of presets. -->
+
+<SUBMARINPreset name="My Preset" version="1" plugin="SUBMARIN 1.0.0">
+  <!-- Drive, 0 .. 100 %, default 25. Gain into the saturation curve: -6 dB at 0 % up to +36 dB at 100 %
+       (linear in dB: 25 % = +4.5 dB, 50 % = +15 dB, 75 % = +25.5 dB). -->
+  <Param id="drive" value="25"/>
+  <!-- Mix, 0 .. 100 %, default 100. Dry/wet; the dry signal is time-aligned, so no comb filtering. -->
+  <Param id="mix" value="100"/>
+  <!-- Output, -24 .. +24 dB, default 0. Final level after everything. -->
+  <Param id="output" value="0"/>
+  <!-- Saturation Type, default 0: 0 Classic, 1 Tape, 2 Tube, 3 Diode, 4 Transistor, 5 Fuzz, 6 Clip. -->
+  <Param id="type" value="0"/>
+  <!-- Mode, default 0: 0 Saturation (louder = more distortion, peaks rounded),
+       1 Harmonic (same harmonics at every level, dynamics and transients kept). -->
+  <Param id="mode" value="0"/>
+  <!-- Stereo Mode, default 0: 0 Stereo (left and right each saturated), 1 M/S (mid and side each saturated). -->
+  <Param id="stereo" value="0"/>
+  <!-- EQ Placement, default 0: 0 Pre (EQ before the curve: shapes what gets saturated),
+       1 Post (EQ after the dry/wet mix: shapes the result), 2 Off (EQ bypassed). -->
+  <Param id="eqPlace" value="0"/>
+  <!-- EQ band 1: low shelf. Freq 20 .. 20000 Hz (default 50), Gain -12 .. +12 dB (default 0), Q 0.3 .. 6 (default 0.71). -->
+  <Param id="eq1Freq" value="50"/>
+  <Param id="eq1Gain" value="0"/>
+  <Param id="eq1Q" value="0.71"/>
+  <!-- EQ band 2: bell. Default 200 Hz, 0 dB, Q 0.9. -->
+  <Param id="eq2Freq" value="200"/>
+  <Param id="eq2Gain" value="0"/>
+  <Param id="eq2Q" value="0.9"/>
+  <!-- EQ band 3: bell. Default 1000 Hz, 0 dB, Q 0.9. -->
+  <Param id="eq3Freq" value="1000"/>
+  <Param id="eq3Gain" value="0"/>
+  <Param id="eq3Q" value="0.9"/>
+  <!-- EQ band 4: bell. Default 5000 Hz, 0 dB, Q 0.9. -->
+  <Param id="eq4Freq" value="5000"/>
+  <Param id="eq4Gain" value="0"/>
+  <Param id="eq4Q" value="0.9"/>
+  <!-- EQ band 5: high shelf. Default 12000 Hz, 0 dB, Q 0.71. -->
+  <Param id="eq5Freq" value="12000"/>
+  <Param id="eq5Gain" value="0"/>
+  <Param id="eq5Q" value="0.71"/>
+  <!-- Auto Gain, default 1: 1 = the output keeps the input's loudness, so Drive and Type change the colour,
+       not the level; 0 = the level rises with Drive (set Output by hand). -->
+  <Param id="autoGain" value="1"/>
+</SUBMARINPreset>

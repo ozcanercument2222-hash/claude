@@ -1,0 +1,183 @@
+# Dript Audio eklenti paketi: VOXERA + SUBMARIN + SNASER, tek zip
+#
+# Her eklenti Windows'ta ve macOS'ta derlenir ve kendi testleri calistirilir; macOS'ta AU ayrica
+# Apple'in auval'i ile dogrulanir. Yalniz testleri gecen derlemeler yuklenir. Sonra hepsi, yapay zeka
+# rehberleri (*/ai/) ve DriptBundle/ belgeleriyle birlikte tek zip'te toplanir:
+#
+#   GitHub -> Actions -> "Dript Audio eklenti paketi" -> calisma -> Artifacts -> Dript-Audio-Plugins
+#
+# macOS iki makinede derlenir (Apple Silicon ve Intel; ikisi de evrensel: arm64 + x86_64). Biri makine
+# bulamazsa digerinin derlemesi kullanilir; ikisi de gecerse Apple Silicon olani.
+name: Dript Audio eklenti paketi
+
+on:
+  push:
+    paths:
+      - 'SUBMARIN/**'
+      - 'SNASER/**'
+      - '!SUBMARIN/ai/**'
+      - '!SNASER/ai/**'
+      - '.github/workflows/dript-plugins.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: dript-plugins-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.plugin }} - ${{ matrix.platform.name }}
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: [VOXERA, SUBMARIN, SNASER]
+        platform:
+          - { name: Windows, os: windows-latest, tag: Windows }
+          - { name: macOS Apple Silicon, os: macos-15, tag: macOS-arm64 }
+          - { name: macOS Intel, os: macos-15-intel, tag: macOS-x64 }
+    env:
+      PLUGIN: ${{ matrix.plugin }}
+      TAG: ${{ matrix.platform.tag }}
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ayarlar
+        run: |
+          case "$PLUGIN" in
+            VOXERA)   D=VSTM_Tune; T=VSTMTune; CFG="-DVSTM_BUILD_TESTS=ON -DVSTM_COPY_AFTER_BUILD=OFF"
+                      TESTS="VSTMTune_EngineTest VSTMTune_PluginTest"; AU="Vtn1 Vstm" ;;
+            SUBMARIN) D=SUBMARIN;  T=SUBMARIN; CFG="-DSBM_BUILD_TESTS=ON"
+                      TESTS="SUBMARIN_Tests"; AU="Sbmr Drpt" ;;
+            SNASER)   D=SNASER;    T=SNASER;   CFG="-DSNS_BUILD_TESTS=ON -DSNS_BUILD_STANDALONE=OFF"
+                      TESTS="SNASER_Tests"; AU="Snsr Drpt" ;;
+          esac
+          TARGETS="${T}_VST3 $TESTS"
+          if [ "$RUNNER_OS" = macOS ]; then TARGETS="$TARGETS ${T}_AU"; fi
+          {
+            echo "D=$D"; echo "CFG=$CFG"; echo "TARGETS=$TARGETS"; echo "AU=$AU"
+            echo "R=build/${T}_artefacts/Release"
+          } >> "$GITHUB_ENV"
+
+      - name: Yapilandir
+        run: cmake -S "$D" -B "$D/build" -DCMAKE_BUILD_TYPE=Release $CFG
+
+      - name: Derle
+        run: cmake --build "$D/build" --config Release --parallel 4 --target $TARGETS
+
+      # JUCE yalniz VST3'u ad-hoc imzaliyor; Apple Silicon imzasiz AU'yu yuklemez
+      - name: macOS ad-hoc imza
+        if: runner.os == 'macOS'
+        working-directory: ${{ env.D }}
+        run: |
+          for b in "$R/VST3/$PLUGIN.vst3" "$R/AU/$PLUGIN.component"; do
+            codesign --verify --strict "$b" 2>/dev/null || codesign --force --sign - "$b"
+            codesign --verify --strict --verbose=1 "$b"
+          done
+
+      - name: Testler
+        timeout-minutes: 20
+        working-directory: ${{ env.D }}
+        run: |
+          if [ "$PLUGIN" = VOXERA ]; then
+            if [ "$RUNNER_OS" = Windows ]; then build/Release/VSTMTune_EngineTest.exe; else build/VSTMTune_EngineTest; fi
+            build/VSTMTune_PluginTest_artefacts/Release/VSTMTune_PluginTest goruntuler --vst3 "$R/VST3/VOXERA.vst3"
+          else
+            "build/${PLUGIN}_Tests_artefacts/Release/${PLUGIN}_Tests" goruntuler --vst3 "$R/VST3/$PLUGIN.vst3"
+          fi
+
+      - name: AU dogrulama (auval)
+        if: runner.os == 'macOS'
+        timeout-minutes: 10
+        working-directory: ${{ env.D }}
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "$R/AU/$PLUGIN.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          sleep 3
+          auval -v aufx $AU | tee auval.log
+          grep -q "AU VALIDATION SUCCEEDED" auval.log
+
+      # Windows: paket/<ad>.vst3. macOS: paket/<ad>-<tag>.zip, icinde <ad>/<ad>.vst3 ve <ad>.component;
+      # ditto zip izinleri korur (upload-artifact korumaz), --norsrc: paketlere ._ dosyasi girmesin
+      - name: Paketle
+        working-directory: ${{ env.D }}
+        run: |
+          mkdir -p paket
+          if [ "$RUNNER_OS" = macOS ]; then
+            mkdir -p "stage/$PLUGIN"
+            cp -R "$R/VST3/$PLUGIN.vst3" "$R/AU/$PLUGIN.component" "stage/$PLUGIN/"
+            (cd stage && ditto -c -k --norsrc --keepParent "$PLUGIN" "../paket/$PLUGIN-$TAG.zip")
+          else
+            cp -R "$R/VST3/$PLUGIN.vst3" paket/
+          fi
+          ls -la paket
+
+      - name: Yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.plugin }}-${{ matrix.platform.tag }}
+          path: ${{ env.D }}/paket/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Ekran goruntuleri
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.plugin }}-${{ matrix.platform.tag }}
+          path: ${{ env.D }}/goruntuler/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  bundle:
+    name: Tek zip
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: build-*
+          path: in
+
+      - name: Topla
+        run: |
+          set -euo pipefail
+          B="out/Dript Audio Plugins"
+          mkdir -p "$B/Licenses"
+          cp DriptBundle/BENI_OKU.txt DriptBundle/AI_START_HERE.md "$B/"
+          for p in VOXERA SUBMARIN SNASER; do
+            if [ "$p" = VOXERA ]; then d=VSTM_Tune; else d=$p; fi
+            test -d "in/build-$p-Windows/$p.vst3" || { echo "::error::$p: Windows derlemesi yok"; exit 1; }
+            z=""
+            for t in macOS-arm64 macOS-x64; do
+              if [ -f "in/build-$p-$t/$p-$t.zip" ]; then z="in/build-$p-$t/$p-$t.zip"; break; fi
+            done
+            test -n "$z" || { echo "::error::$p: macOS derlemesi yok"; exit 1; }
+            echo "$p: macOS <- $z"
+            mkdir -p "$B/$p/Windows" "$B/$p/macOS" "$B/$p/AI"
+            cp -R "in/build-$p-Windows/$p.vst3" "$B/$p/Windows/"
+            rm -rf mac && unzip -q "$z" -d mac && cp -R "mac/$p/." "$B/$p/macOS/"
+            cp -R "$d/ai/." "$B/$p/AI/"
+            cp "$d"/Resources/fonts/*.txt "$B/Licenses/"
+          done
+          (cd out && zip -r -y -q Dript_Audio_Plugins.zip "Dript Audio Plugins")
+          unzip -l out/Dript_Audio_Plugins.zip | tail -1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dript-Audio-Plugins
+          path: out/Dript_Audio_Plugins.zip
+          compression-level: 0
+          retention-days: 30

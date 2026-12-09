@@ -1,0 +1,21 @@
+# VOXERA readable preset written by hand (AI example). Only the values that differ from the
+# defaults are listed; every parameter not listed here loads at its default.
+# Goal: natural lead vocal polish: notes land in tune, slides and vibrato stay as sung.
+
+[Preset]
+format = VSTM-DRP-TEXT
+format_version = 2
+plugin = VOXERA
+plugin_version = 1.8.0
+state_version = 2
+name = Natural Lead (AI example)
+
+[Parameters]
+# slower pull to the note (default 15 ms)
+retune = 30
+# relax the correction on long notes (default 35 %)
+humanize = 55
+# towards Human: wider note hysteresis, automatic glides, natural pitch centre (default 50)
+robotism = 75
+# a note may stay up to 10 cents from the target as sung (index 2 = 10 ct)
+tolerance = 2

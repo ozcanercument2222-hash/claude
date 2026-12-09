@@ -16,6 +16,7 @@ on:
   push:
     paths:
       - 'VSTM_Tune/**'
+      - '!VSTM_Tune/ai/**'
       - '.github/workflows/vstm-tune.yml'
   workflow_dispatch:
     inputs:

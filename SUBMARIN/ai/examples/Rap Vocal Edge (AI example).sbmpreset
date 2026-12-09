@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AI example. Goal: a rap / spoken vocal with more bite, blended in parallel.
+     Diode is asymmetric and gritty; Mix 30 % keeps the clean voice in front. The Pre EQ sends less low end
+     into the curve (less mud) and more upper midrange (where the bite is). -->
+<SUBMARINPreset name="Rap Vocal Edge (AI example)" version="1" plugin="SUBMARIN 1.0.0">
+  <Param id="type" value="3"/>
+  <Param id="mode" value="0"/>
+  <Param id="drive" value="55"/>
+  <Param id="mix" value="30"/>
+  <Param id="eqPlace" value="0"/>
+  <Param id="eq1Freq" value="200"/>
+  <Param id="eq1Gain" value="-6"/>
+  <Param id="eq3Freq" value="1500"/>
+  <Param id="eq3Gain" value="3"/>
+  <Param id="eq3Q" value="0.7"/>
+  <Param id="autoGain" value="1"/>
+</SUBMARINPreset>

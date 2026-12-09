@@ -1,0 +1,24 @@
+# VOXERA readable preset written by hand (AI example).
+# Goal: natural tuning for a Bayati (Uşşak family) melody on D, with the quarter-tone second.
+# Bayati tuning raises the scale's b2 by 50 cents (E half-flat on D); it is paired with the Phrygian scale.
+# Key and scale only load when "Presets keep key and scale" is OFF (see the guide).
+
+[Preset]
+format = VSTM-DRP-TEXT
+format_version = 2
+plugin = VOXERA
+plugin_version = 1.8.0
+state_version = 2
+name = Bayati on D (AI example)
+
+[Parameters]
+# 3 = D
+key = 3
+# 9 = Phrygian (degrees 1, b2, b3, 4, 5, b6, b7)
+scale = 9
+# 4 = Bayati (quarter-tone)
+tuningsys = 4
+# natural settings (as the factory preset "Natural Pop")
+retune = 25
+humanize = 50
+robotism = 70

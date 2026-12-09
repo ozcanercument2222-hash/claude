@@ -1,0 +1,66 @@
+DRIPT AUDIO EKLENTİLERİ: VOXERA, SUBMARIN, SNASER
+==================================================
+
+İÇİNDEKİLER
+  VOXERA    1.8.0   Perde düzeltme (autotune), formant, transpoze
+  SUBMARIN  1.0.0   Saturasyon / distorsiyon, 7 tip, 5 bantlı EQ
+  SNASER    1.0.0   Tek düğmeli de-esser ("s" seslerini yumuşatır)
+
+  Her eklentinin klasöründe:
+    Windows\   VST3 (64 bit)
+    macOS/     VST3 ve AU (Apple Silicon + Intel, macOS 11 ve üstü)
+    AI/        Yapay zekâ rehberi, preset şablonu ve örnek presetler
+
+  AI_START_HERE.md   Yapay zekânın ilk okuyacağı dosya (İngilizce, yapay zekâ için yazıldı)
+  Licenses/          Arayüzde kullanılan yazı tiplerinin lisansları
+
+
+KURULUM: WINDOWS
+  1) Eski "VSTM Tune.vst3" kuruluysa önce onu sil. VOXERA'nın eski adıdır, aynı eklentidir;
+     ikisi birden kurulu olursa DAW eklentiyi iki kez gösterir.
+  2) Her eklentinin Windows klasöründeki .vst3 klasörünü (VOXERA.vst3, SUBMARIN.vst3, SNASER.vst3)
+     olduğu gibi şu klasöre kopyala:
+         C:\Program Files\Common Files\VST3
+  3) DAW'ı yeniden başlat ve eklenti taraması yap.
+
+
+KURULUM: macOS
+  1) Eski "VSTM Tune.vst3" ve "VSTM Tune.component" kuruluysa önce onları sil.
+  2) Her eklentinin macOS klasöründen:
+         .vst3 dosyalarını       ->  ~/Library/Audio/Plug-Ins/VST3/
+         .component dosyalarını  ->  ~/Library/Audio/Plug-Ins/Components/   (Logic, GarageBand)
+  3) Dosyalar Apple tarafından onaylanmadı (imzasız). macOS "doğrulanamadı" ya da "hasarlı" derse
+     kopyaladıktan sonra Terminal'de bir kez şunu çalıştır:
+         cd ~/Library/Audio/Plug-Ins
+         xattr -dr com.apple.quarantine VST3/VOXERA.vst3 VST3/SUBMARIN.vst3 VST3/SNASER.vst3 Components/VOXERA.component Components/SUBMARIN.component Components/SNASER.component
+  4) DAW'ı yeniden başlat.
+
+
+YAPAY ZEKÂ İLE SES AYARI
+  1) ChatGPT, Claude ya da Gemini'ye şu dosyaları yükle:
+       - AI_START_HERE.md
+       - kullanacağın eklentinin AI klasöründeki AI_PRESET_GUIDE.md
+       - VOXERA için VOXERA_Template.drp, SUBMARIN için SUBMARIN_Template.sbmpreset
+  2) Ne istediğini yaz. Örnek: "Trap vokal, sert autotune, şarkı D minör" ya da
+     "808'ler küçük hoparlörde duyulmuyor".
+  3) Yapay zekâ sana bir preset dosyası ya da ayar verir:
+       VOXERA (.drp)
+         Eklentide preset adına tıkla -> "Import preset..." ("Preset içe aktar...") -> dosyayı seç.
+         Presetle ton ve dizi de değişsin istiyorsan aynı menüde "Presets keep key and scale"
+         ("Presetler ton ve diziyi korur") seçeneğini kapat.
+       SUBMARIN (.sbmpreset)
+         Dosyayı Belgeler\Dript Audio\SUBMARIN\Presets klasörüne kaydet (klasör yoksa oluştur),
+         sonra eklentide preset menüsünü aç: dosya adıyla listede görünür.
+       SNASER
+         Preset dosyası yok, yapay zekâ sana bir yüzde söyler. Düğmeye sağ tıkla ->
+         "Enter amount..." -> değeri yaz.
+  4) Dinle ve ne duyduğunu yapay zekâya anlat ("s'ler hâlâ sert", "çok robotik" gibi).
+     Yeni ayarı versin. Yapay zekâ sesi duymaz; karar senin kulağının.
+
+
+NOTLAR
+  - Eklentiler imzasızdır: Windows "bilinmeyen yayıncı" diyebilir, macOS yukarıdaki komutu isteyebilir.
+  - Pakete yalnız GitHub'da Windows ve macOS'ta otomatik testlerden geçen derlemeler girer
+    (macOS'ta AU, Apple'ın auval aracıyla da doğrulanır). Gerçek bir DAW'da elle denenmediler.
+  - Eklenti kimlikleri ve parametre adları sürümler arasında değişmez: eski projeler, otomasyonlar
+    ve presetler çalışmaya devam eder.

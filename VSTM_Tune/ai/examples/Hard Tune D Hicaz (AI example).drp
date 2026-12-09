@@ -1,0 +1,22 @@
+# VOXERA readable preset written by hand (AI example).
+# Goal: hard, instant "autotune effect" in D Hicaz.
+# Key and scale only load when the preset menu option "Presets keep key and scale"
+# ("Presetler ton ve diziyi korur") is switched OFF; otherwise set D / Hicaz on the plug-in.
+
+[Preset]
+format = VSTM-DRP-TEXT
+format_version = 2
+plugin = VOXERA
+plugin_version = 1.8.0
+state_version = 2
+name = Hard Tune D Hicaz (AI example)
+
+[Parameters]
+# 3 = D
+key = 3
+# 12 = Hicaz
+scale = 12
+# instant correction, no humanize, fully robotic (as the factory preset "Hard Tune")
+retune = 0
+humanize = 0
+robotism = 0

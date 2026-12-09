@@ -1,0 +1,586 @@
+# VOXERA preset - readable .drp (text format 2)
+# Preset name: My Preset
+# Plug-in version: 1.8.0
+#
+# This file holds a preset's parameter values and an explanation of each. Lines starting with # are
+# comments: they are not read. Each value is in the parameter's own units. It can be edited in any text
+# editor; a value outside its range is clamped when the preset is loaded, a missing one takes its default,
+# a damaged line is skipped. Readable is not protected: the file has no checksum and no signature.
+# Older binary .drp presets keep loading; this file is only written when authorized and chosen in the
+# preset menu.
+#
+# AUTO CHARACTER (params::characterFor). With autochar = 1, ROBOTISM (r = robotism / 100) sets:
+# retune (ms)   r <= 0.5: 15 x (r / 0.5)^2              r > 0.5: 15 + 10 x ((r - 0.5) / 0.5)^1.5
+# humanize (%)  r <= 0.5: 35 x smoothstep(0.2, 0.5, r)  r > 0.5: 35 + 15 x (r - 0.5) / 0.5
+# vibscale (%)  r <= 0.5: 60 + 40 x smoothstep(0, 0.5, r)  r > 0.5: 100
+# smoothstep(a, b, x) = t^2 (3 - 2t), t = clamp((x - a) / (b - a), 0, 1). Each value then goes through its
+# control's range and step, as if set on the control.
+# Examples (computed now by the plug-in's own function):
+# robotism 0 -> retune 0.00 ms, humanize 0.00 %, vibscale 60.00 %
+# robotism 25 -> retune 3.75 ms, humanize 2.59 %, vibscale 80.00 %
+# robotism 50 -> retune 15.00 ms, humanize 35.00 %, vibscale 100.00 %
+# robotism 75 -> retune 18.54 ms, humanize 42.50 %, vibscale 100.00 %
+# robotism 100 -> retune 25.00 ms, humanize 50.00 %, vibscale 100.00 %
+# THIS PRESET: Auto Character is OFF. ROBOTISM keeps only its own effect; every stored value is used as it is.
+#
+# Not in presets (they belong to the session): bypass, realtime, range (vocal range), tuningref (A4),
+# miditarget, midiout, midioctave.
+
+[Preset]
+format = VSTM-DRP-TEXT
+format_version = 2
+plugin = VOXERA
+plugin_version = 1.8.0
+state_version = 2
+name = My Preset
+
+[Parameters]
+
+# Key (key)
+# The tonic the scale is built on. 0 = Auto (estimated from the voice), 1 .. 12 = C .. B.
+# Engine: key = round(value) - 1 (-1 = Auto).
+# Choice: 0 = Auto, 1 = C, 2 = C#, 3 = D, 4 = D#, 5 = E, 6 = F, 7 = F#, 8 = G, 9 = G#, 10 = A, 11 = A#, 12 = B. Default 0.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Auto
+key = 0
+
+# Scale (scale)
+# Which notes the voice is tuned to (ignored while the custom scale is on).
+# Engine: scale = round(value).
+# Choice: 0 = Chromatic, 1 = Major, 2 = Minor, 3 = Harmonic Minor, 4 = Melodic Minor, 5 = Major Pentatonic, 6 = Minor Pentatonic, 7 = Blues, 8 = Dorian, 9 = Phrygian, 10 = Lydian, 11 = Mixolydian, 12 = Hicaz. Default 1.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Major
+scale = 1
+
+# Pitch Correction (correction)
+# Pitch Correction: how much of the distance to the target note is corrected.
+# Engine: amount = value / 100.
+# Range 0 .. 100, step 0.1, default 100.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 100%
+correction = 100
+
+# Retune Speed (retune)
+# Retune Speed: how fast the pitch is pulled to the note (0 ms = instant).
+# Engine: retune time constant = value x speedMul x (1 + 6 x humanizeEff x sustain), where
+# speedMul = (1 - r)(1 - r/2)(1 + 3h), humanizeEff = clamp(humanize x (1 - r) + 0.4 x h x (1 - humanize), 0, 1),
+# sustain = smoothstep(0.08 s, 0.40 s, note age); r, h: see robotism. Below 0.5 ms the correction is instant.
+# Range 0 .. 200, step 0.1, default 15. (The control is skewed: skew factor 0.30102998; the value here is the real value.)
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Manual in this preset (Auto Character is off).
+# Shown in the plug-in as: 15 ms
+retune = 15
+
+# Humanize (humanize)
+# Humanize: relaxes the correction on long, sustained notes so they keep their natural movement.
+# Engine: humanize = value / 100 (used in the retune formula above).
+# Range 0 .. 100, step 0.1, default 35.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Manual in this preset (Auto Character is off).
+# Shown in the plug-in as: 35%
+humanize = 35
+
+# Robotism (robotism)
+# ROBOTISM: the character, 0 = Robotic ... 50 = neutral ... 100 = Human.
+# Engine: robotism = value / 100; robotic half r = clamp((0.5 - robotism) x 2, 0, 1),
+# human half h = clamp((robotism - 0.5) x 2, 0, 1)^1.6; note hysteresis = 15 + 20h cents;
+# automatic glide = 110h ms (it follows the singer's own transition, 1.6); natural pitch centre
+# (1.6): weight smoothstep(0.25, 0.5, robotism) x vibrato detected; octave guard from robotism > 0.25.
+# Range 0 .. 100, step 0.1, default 50.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Balanced
+robotism = 50
+
+# Vibrato Scale (vibscale)
+# Vibrato Scale: depth of the vibrato and fast pitch movement (100 % = as sung).
+# Engine: vibratoScale = value / 100; the note decision sees min(scale, 1); the output scales
+# the band above a 2-pole 1.5 Hz low-pass of the pitch by the scale.
+# Range 0 .. 200, step 0.1, default 100.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Manual in this preset (Auto Character is off).
+# Shown in the plug-in as: 100%
+vibscale = 100
+
+# Formant (formant)
+# Formant: shifts the vocal character (throat size) in semitones without changing the pitch.
+# Engine: formant = value semitones (clamped to +-24).
+# Range -12 .. 12, step 0.1, default 0.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0.0
+formant = 0
+
+# Pitch Range (transpose)
+# Pitch Range: transposes the corrected voice.
+# Engine: transpose = round(value) semitones.
+# Range -12 .. 12, step 1, default 0.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0 st
+transpose = 0
+
+# Mix (mix)
+# Mix: blend between the original (dry) and the tuned voice.
+# Engine: mix = value / 100.
+# Range 0 .. 100, step 0.1, default 100.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 100%
+mix = 100
+
+# Custom Scale (customscale)
+# Custom scale on: the 12 custom notes below replace the Scale choice.
+# Engine: on when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+customscale = 0
+
+# Custom Note 1 (scalenote0)
+# Custom scale note 1 (0 semitones above the key): 1 = allowed target, 0 = not.
+# Engine: bit set when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 1.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: On
+scalenote0 = 1
+
+# Custom Note b2 (scalenote1)
+# Custom scale note b2 (1 semitones above the key): 1 = allowed target, 0 = not.
+# Engine: bit set when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalenote1 = 0
+
+# Custom Note 2 (scalenote2)
+# Custom scale note 2 (2 semitones above the key): 1 = allowed target, 0 = not.
+# Engine: bit set when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 1.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: On
+scalenote2 = 1
+
+# Custom Note b3 (scalenote3)
+# Custom scale note b3 (3 semitones above the key): 1 = allowed target, 0 = not.
+# Engine: bit set when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalenote3 = 0
+
+# Custom Note 3 (scalenote4)
+# Custom scale note 3 (4 semitones above the key): 1 = allowed target, 0 = not.
+# Engine: bit set when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 1.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: On
+scalenote4 = 1
+
+# Custom Note 4 (scalenote5)
+# Custom scale note 4 (5 semitones above the key): 1 = allowed target, 0 = not.
+# Engine: bit set when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 1.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: On
+scalenote5 = 1
+
+# Custom Note #4 (scalenote6)
+# Custom scale note #4 (6 semitones above the key): 1 = allowed target, 0 = not.
+# Engine: bit set when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalenote6 = 0
+
+# Custom Note 5 (scalenote7)
+# Custom scale note 5 (7 semitones above the key): 1 = allowed target, 0 = not.
+# Engine: bit set when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 1.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: On
+scalenote7 = 1
+
+# Custom Note b6 (scalenote8)
+# Custom scale note b6 (8 semitones above the key): 1 = allowed target, 0 = not.
+# Engine: bit set when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalenote8 = 0
+
+# Custom Note 6 (scalenote9)
+# Custom scale note 6 (9 semitones above the key): 1 = allowed target, 0 = not.
+# Engine: bit set when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 1.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: On
+scalenote9 = 1
+
+# Custom Note b7 (scalenote10)
+# Custom scale note b7 (10 semitones above the key): 1 = allowed target, 0 = not.
+# Engine: bit set when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalenote10 = 0
+
+# Custom Note 7 (scalenote11)
+# Custom scale note 7 (11 semitones above the key): 1 = allowed target, 0 = not.
+# Engine: bit set when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 1.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: On
+scalenote11 = 1
+
+# Adaptive (adaptive)
+# Adaptive: follows the performance within fixed limits (vibrato and slides kept, fast runs quicker).
+# Engine: on when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+adaptive = 0
+
+# Protect consonants from formant (protectcons)
+# Protect consonants from formant: unvoiced sounds are not formant-shifted.
+# Engine: on when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+protectcons = 0
+
+# Formant follows transpose (formantfollow)
+# Formant follows transpose: the formant moves with the transpose (one creative shift).
+# Engine: on when value > 0.5 (formant = formant + transpose, clamped to +-24).
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+formantfollow = 0
+
+# Note transition (transition)
+# Note transition: glide between notes; Auto = follows ROBOTISM.
+# Engine: index -> ms: 0 -> -1 ms, 1 -> 0 ms, 2 -> 20 ms, 3 -> 50 ms, 4 -> 100 ms, 5 -> 200 ms (-1 = Auto).
+# Choice: 0 = Auto, 1 = 0 ms, 2 = 20 ms, 3 = 50 ms, 4 = 100 ms, 5 = 200 ms. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Auto
+transition = 0
+
+# Bypass Note 1 (scalebypass0)
+# Note bypass 1 (0 semitones above the key): 1 = a voice near this degree passes uncorrected.
+# Engine: bit set when value > 0.5 (relative to the key, like the custom notes).
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalebypass0 = 0
+
+# Bypass Note b2 (scalebypass1)
+# Note bypass b2 (1 semitones above the key): 1 = a voice near this degree passes uncorrected.
+# Engine: bit set when value > 0.5 (relative to the key, like the custom notes).
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalebypass1 = 0
+
+# Bypass Note 2 (scalebypass2)
+# Note bypass 2 (2 semitones above the key): 1 = a voice near this degree passes uncorrected.
+# Engine: bit set when value > 0.5 (relative to the key, like the custom notes).
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalebypass2 = 0
+
+# Bypass Note b3 (scalebypass3)
+# Note bypass b3 (3 semitones above the key): 1 = a voice near this degree passes uncorrected.
+# Engine: bit set when value > 0.5 (relative to the key, like the custom notes).
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalebypass3 = 0
+
+# Bypass Note 3 (scalebypass4)
+# Note bypass 3 (4 semitones above the key): 1 = a voice near this degree passes uncorrected.
+# Engine: bit set when value > 0.5 (relative to the key, like the custom notes).
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalebypass4 = 0
+
+# Bypass Note 4 (scalebypass5)
+# Note bypass 4 (5 semitones above the key): 1 = a voice near this degree passes uncorrected.
+# Engine: bit set when value > 0.5 (relative to the key, like the custom notes).
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalebypass5 = 0
+
+# Bypass Note #4 (scalebypass6)
+# Note bypass #4 (6 semitones above the key): 1 = a voice near this degree passes uncorrected.
+# Engine: bit set when value > 0.5 (relative to the key, like the custom notes).
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalebypass6 = 0
+
+# Bypass Note 5 (scalebypass7)
+# Note bypass 5 (7 semitones above the key): 1 = a voice near this degree passes uncorrected.
+# Engine: bit set when value > 0.5 (relative to the key, like the custom notes).
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalebypass7 = 0
+
+# Bypass Note b6 (scalebypass8)
+# Note bypass b6 (8 semitones above the key): 1 = a voice near this degree passes uncorrected.
+# Engine: bit set when value > 0.5 (relative to the key, like the custom notes).
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalebypass8 = 0
+
+# Bypass Note 6 (scalebypass9)
+# Note bypass 6 (9 semitones above the key): 1 = a voice near this degree passes uncorrected.
+# Engine: bit set when value > 0.5 (relative to the key, like the custom notes).
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalebypass9 = 0
+
+# Bypass Note b7 (scalebypass10)
+# Note bypass b7 (10 semitones above the key): 1 = a voice near this degree passes uncorrected.
+# Engine: bit set when value > 0.5 (relative to the key, like the custom notes).
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalebypass10 = 0
+
+# Bypass Note 7 (scalebypass11)
+# Note bypass 7 (11 semitones above the key): 1 = a voice near this degree passes uncorrected.
+# Engine: bit set when value > 0.5 (relative to the key, like the custom notes).
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+scalebypass11 = 0
+
+# Tolerance (tolerance)
+# Tolerance: the note centre may stay this close to the target as sung.
+# Engine: index -> cents: 0 -> 0 ct, 1 -> 5 ct, 2 -> 10 ct, 3 -> 15 ct, 4 -> 25 ct, 5 -> 35 ct, 6 -> 50 ct.
+# Choice: 0 = Off, 1 = 5 ct, 2 = 10 ct, 3 = 15 ct, 4 = 25 ct, 5 = 35 ct, 6 = 50 ct. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+tolerance = 0
+
+# Confidence threshold (confidence)
+# Confidence threshold: below this detector clarity the correction fades out (20 ms).
+# Engine: index -> clarity: 0 -> 0, 1 -> 0.5, 2 -> 0.6, 3 -> 0.7, 4 -> 0.8 (0 = off).
+# Choice: 0 = Off, 1 = 0.50, 2 = 0.60, 3 = 0.70, 4 = 0.80. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+confidence = 0
+
+# Synthetic vibrato (synthvib)
+# Synthetic vibrato added to the output (starts 250 ms into a note, fades in over 200 ms).
+# Engine: index -> rate: 0 -> 0 Hz, 1 -> 5 Hz, 2 -> 5.5 Hz, 3 -> 6 Hz; depth: 0 -> 0 ct, 1 -> 15 ct, 2 -> 30 ct, 3 -> 50 ct.
+# Choice: 0 = Off, 1 = Light (5 Hz, 15 ct), 2 = Medium (5.5 Hz, 30 ct), 3 = Wide (6 Hz, 50 ct). Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+synthvib = 0
+
+# Octave shift (octave)
+# Octave shift on top of Pitch Range.
+# Engine: octave = round(value) - 2 (index 2 = 0), transpose + 12 x octave clamped to +-24.
+# Choice: 0 = -2, 1 = -1, 2 = 0, 3 = +1, 4 = +2. Default 2.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0
+octave = 2
+
+# Tuning system (tuningsys)
+# Tuning system: cents per degree from the key's tonic (Equal, Just, Pythagorean, Rast, Bayati, Custom).
+# Engine: degreeCents = the table of the chosen system (Custom: the tunecents values).
+# Choice: 0 = Equal, 1 = Just, 2 = Pythagorean, 3 = Rast (quarter-tone), 4 = Bayati (quarter-tone), 5 = Custom. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Equal
+tuningsys = 0
+
+# Custom tuning 1 (tunecents0)
+# Custom tuning, degree 1 (0 semitones above the key): cents off the equal grid (used when Tuning system = Custom).
+# Engine: degreeCents = value (only with tuningsys = Custom).
+# Range -50 .. 50 ct, step 0.1, default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0.0 ct
+tunecents0 = 0
+
+# Custom tuning b2 (tunecents1)
+# Custom tuning, degree b2 (1 semitones above the key): cents off the equal grid (used when Tuning system = Custom).
+# Engine: degreeCents = value (only with tuningsys = Custom).
+# Range -50 .. 50 ct, step 0.1, default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0.0 ct
+tunecents1 = 0
+
+# Custom tuning 2 (tunecents2)
+# Custom tuning, degree 2 (2 semitones above the key): cents off the equal grid (used when Tuning system = Custom).
+# Engine: degreeCents = value (only with tuningsys = Custom).
+# Range -50 .. 50 ct, step 0.1, default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0.0 ct
+tunecents2 = 0
+
+# Custom tuning b3 (tunecents3)
+# Custom tuning, degree b3 (3 semitones above the key): cents off the equal grid (used when Tuning system = Custom).
+# Engine: degreeCents = value (only with tuningsys = Custom).
+# Range -50 .. 50 ct, step 0.1, default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0.0 ct
+tunecents3 = 0
+
+# Custom tuning 3 (tunecents4)
+# Custom tuning, degree 3 (4 semitones above the key): cents off the equal grid (used when Tuning system = Custom).
+# Engine: degreeCents = value (only with tuningsys = Custom).
+# Range -50 .. 50 ct, step 0.1, default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0.0 ct
+tunecents4 = 0
+
+# Custom tuning 4 (tunecents5)
+# Custom tuning, degree 4 (5 semitones above the key): cents off the equal grid (used when Tuning system = Custom).
+# Engine: degreeCents = value (only with tuningsys = Custom).
+# Range -50 .. 50 ct, step 0.1, default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0.0 ct
+tunecents5 = 0
+
+# Custom tuning #4 (tunecents6)
+# Custom tuning, degree #4 (6 semitones above the key): cents off the equal grid (used when Tuning system = Custom).
+# Engine: degreeCents = value (only with tuningsys = Custom).
+# Range -50 .. 50 ct, step 0.1, default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0.0 ct
+tunecents6 = 0
+
+# Custom tuning 5 (tunecents7)
+# Custom tuning, degree 5 (7 semitones above the key): cents off the equal grid (used when Tuning system = Custom).
+# Engine: degreeCents = value (only with tuningsys = Custom).
+# Range -50 .. 50 ct, step 0.1, default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0.0 ct
+tunecents7 = 0
+
+# Custom tuning b6 (tunecents8)
+# Custom tuning, degree b6 (8 semitones above the key): cents off the equal grid (used when Tuning system = Custom).
+# Engine: degreeCents = value (only with tuningsys = Custom).
+# Range -50 .. 50 ct, step 0.1, default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0.0 ct
+tunecents8 = 0
+
+# Custom tuning 6 (tunecents9)
+# Custom tuning, degree 6 (9 semitones above the key): cents off the equal grid (used when Tuning system = Custom).
+# Engine: degreeCents = value (only with tuningsys = Custom).
+# Range -50 .. 50 ct, step 0.1, default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0.0 ct
+tunecents9 = 0
+
+# Custom tuning b7 (tunecents10)
+# Custom tuning, degree b7 (10 semitones above the key): cents off the equal grid (used when Tuning system = Custom).
+# Engine: degreeCents = value (only with tuningsys = Custom).
+# Range -50 .. 50 ct, step 0.1, default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0.0 ct
+tunecents10 = 0
+
+# Custom tuning 7 (tunecents11)
+# Custom tuning, degree 7 (11 semitones above the key): cents off the equal grid (used when Tuning system = Custom).
+# Engine: degreeCents = value (only with tuningsys = Custom).
+# Range -50 .. 50 ct, step 0.1, default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0.0 ct
+tunecents11 = 0
+
+# Scale transpose (scaletranspose)
+# Scale transpose: moves the voice by steps of the scale (C major +2: C -> E, D -> F).
+# Engine: steps = round(value) - 7 (index 7 = 0).
+# Choice: 0 = -7, 1 = -6, 2 = -5, 3 = -4, 4 = -3, 5 = -2, 6 = -1, 7 = 0, 8 = +1, 9 = +2, 10 = +3, 11 = +4, 12 = +5, 13 = +6, 14 = +7. Default 7.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: 0
+scaletranspose = 7
+
+# Attack (attack)
+# Attack: correction fade-in at the start of a phrase; Auto = 70h ms (follows ROBOTISM).
+# Engine: index -> ms: 0 -> -1 ms, 1 -> 0 ms, 2 -> 10 ms, 3 -> 25 ms, 4 -> 50 ms, 5 -> 100 ms, 6 -> 200 ms (-1 = Auto).
+# Choice: 0 = Auto, 1 = 0 ms, 2 = 10 ms, 3 = 25 ms, 4 = 50 ms, 5 = 100 ms, 6 = 200 ms. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Auto
+attack = 0
+
+# Release (release)
+# Release: correction fade-out once the note has decayed 12 dB below its recent peak.
+# Engine: index -> ms: 0 -> 0 ms, 1 -> 50 ms, 2 -> 100 ms, 3 -> 200 ms, 4 -> 400 ms (0 = off).
+# Choice: 0 = Off, 1 = 50 ms, 2 = 100 ms, 3 = 200 ms, 4 = 400 ms. Default 0.
+# Host automation: no (a setting, saved with presets).
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+release = 0
+
+# Auto Character (autochar)
+# Auto Character: 1 = ROBOTISM also sets Retune Speed, Humanize and Vibrato Scale (see the top
+# of this file); 0 = those three are manual. Engine: on when value > 0.5.
+# Switch: 0 = off, 1 = on. Default 0.
+# Host automation: yes.
+# Values outside the range are clamped to it when loaded; a missing value takes the default.
+# Shown in the plug-in as: Off
+autochar = 0

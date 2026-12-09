@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AI example. Goal: an 808 / sub bass that stays audible on small speakers.
+     Tube adds the 2nd harmonic (an octave above the note) first; Harmonic mode adds the same harmonics
+     through the whole decay, not only on the loud attack. The Pre EQ drives the fundamental a little
+     harder and keeps the click and noise out of the curve. Missing Params load at their defaults. -->
+<SUBMARINPreset name="808 Weight (AI example)" version="1" plugin="SUBMARIN 1.0.0">
+  <Param id="type" value="2"/>
+  <Param id="mode" value="1"/>
+  <Param id="drive" value="45"/>
+  <Param id="mix" value="55"/>
+  <Param id="eqPlace" value="0"/>
+  <Param id="eq1Freq" value="90"/>
+  <Param id="eq1Gain" value="3"/>
+  <Param id="eq5Freq" value="6000"/>
+  <Param id="eq5Gain" value="-6"/>
+  <Param id="autoGain" value="1"/>
+</SUBMARINPreset>

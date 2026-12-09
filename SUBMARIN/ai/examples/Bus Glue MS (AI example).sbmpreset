@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AI example. Goal: gentle glue on a mix bus or a stereo group.
+     Tape has the softest knee; low Drive keeps it subtle. M/S saturates the mid and the side separately,
+     so the quieter side signal is barely touched. The Post EQ softens the very top a little. -->
+<SUBMARINPreset name="Bus Glue MS (AI example)" version="1" plugin="SUBMARIN 1.0.0">
+  <Param id="type" value="1"/>
+  <Param id="mode" value="0"/>
+  <Param id="drive" value="18"/>
+  <Param id="mix" value="100"/>
+  <Param id="stereo" value="1"/>
+  <Param id="eqPlace" value="1"/>
+  <Param id="eq5Freq" value="14000"/>
+  <Param id="eq5Gain" value="-1"/>
+  <Param id="autoGain" value="1"/>
+</SUBMARINPreset>
