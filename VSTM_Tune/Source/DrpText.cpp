@@ -211,7 +211,7 @@ Error read (const void* data, size_t size, PresetData& out, ReadReport* report)
     }
     if (! formatSeen)
         return Error::badMagic;
-    if (! plugin.isEmpty() && plugin != kPluginName)
+    if (! plugin.isEmpty() && plugin != kPluginName && plugin != kLegacyPluginName)
         return Error::wrongPlugin;
     if (! versionSeen || version < 2)
         return Error::badPayload;

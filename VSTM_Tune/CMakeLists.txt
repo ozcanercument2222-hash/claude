@@ -65,12 +65,15 @@ else()
     option(VSTM_COPY_AFTER_BUILD "Derlemeden sonra eklentiyi plugin klasorune kopyala" ON)
 endif()
 
+# Urun adi VOXERA, uretici Dript Audio (1.8.0 ve oncesi: "VSTM Tune" / "VSTM Audio"). Yalnizca gorunen ad degisti:
+# PLUGIN_MANUFACTURER_CODE, PLUGIN_CODE ve BUNDLE_ID 1.0'dan beri ayni kalmali, yoksa DAW projeleri, otomasyon
+# ve presetler eklentiyi bulamaz. Hedef / klasor adlari (VSTMTune, VSTM_Tune) ic adlardir.
 juce_add_plugin(VSTMTune
-    COMPANY_NAME "VSTM Audio"
+    COMPANY_NAME "Dript Audio"
     PLUGIN_MANUFACTURER_CODE Vstm
     PLUGIN_CODE Vtn1
     FORMATS ${VSTM_FORMATS}
-    PRODUCT_NAME "VSTM Tune"
+    PRODUCT_NAME "VOXERA"
     BUNDLE_ID com.vstmaudio.vstmtune
     VST3_CATEGORIES Fx Pitch Shift
     AU_MAIN_TYPE kAudioUnitType_Effect      # stays an effect ('aufx'): the AU identity of 1.0 - 1.4 is kept
@@ -81,7 +84,7 @@ juce_add_plugin(VSTMTune
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     COPY_PLUGIN_AFTER_BUILD ${VSTM_COPY_AFTER_BUILD}
     MICROPHONE_PERMISSION_ENABLED TRUE
-    MICROPHONE_PERMISSION_TEXT "VSTM Tune Standalone ses girisi icin mikrofona erisim ister.")
+    MICROPHONE_PERMISSION_TEXT "VOXERA Standalone ses girisi icin mikrofona erisim ister.")
 
 set(VSTM_PLUGIN_SOURCES
     Source/PluginProcessor.cpp

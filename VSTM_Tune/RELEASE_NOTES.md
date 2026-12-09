@@ -1,4 +1,15 @@
-# VSTM Tune – sürüm notları
+# VOXERA (eski adı VSTM Tune) – sürüm notları
+
+## Sonraki sürüm (yayınlanmadı) – yeni ad: VOXERA, üretici: Dript Audio
+
+- Eklentinin adı **VOXERA**, üreticisi **Dript Audio** (1.8.0'a kadar: VSTM Tune / VSTM Audio). DAW listesi, arayüz, kurulum paketi ve CI paketleri yeni adı kullanır; dosyalar `VOXERA.vst3`, `VOXERA.component`, `VOXERA.app`.
+- **Eklenti kimliği aynı** (üretici kodu `Vstm`, eklenti kodu `Vtn1`, bundle id `com.vstmaudio.vstmtune`), parametre kimlikleri ve durum biçimi de aynı: eski projeler, otomasyon ve presetler aynı eklentiyi bulur.
+- Okunur `.drp` presetlerine artık `plugin = VOXERA` yazılır; eski `plugin = VSTM Tune` dosyaları okunmaya devam eder. VOXERA'nın yazdığı okunur presetleri eski VSTM Tune 1.8 açamaz (ikili `.drp` etkilenmez).
+- Preset ve yetki dosyası klasörü eski adla kaldı: `<kullanıcı veri klasörü>/VSTM Audio/VSTM Tune/`.
+- macOS paketi eski adlı kopyaları (VSTM Tune.vst3 / .component / .app) kendisi siler. Windows ve Linux'ta eski `VSTM Tune.vst3` klasörünü elle sil, yoksa DAW aynı eklentiyi iki kez görür.
+- Standalone'un ses aygıtı ayarları yeni ad altında saklandığı için bir kez yeniden seçilmesi gerekebilir.
+- Ses motoru değişmedi.
+
 
 ## 1.8.0 (aday, 01.12.2026) – LIVE düşük gecikme denemesi (motor; eklentide henüz seçilemez)
 

@@ -1,13 +1,13 @@
 #!/bin/bash
-# VSTM Tune - macOS kurulum paketi (.pkg).
+# VOXERA - macOS kurulum paketi (.pkg).
 #
 #   installer/macos/build_pkg.sh <Release klasoru> <surum> <cikis.pkg>
-#   ornek: installer/macos/build_pkg.sh build/VSTMTune_artefacts/Release 1.0.0 "paket/VSTM Tune Kurulum.pkg"
+#   ornek: installer/macos/build_pkg.sh build/VSTMTune_artefacts/Release 1.0.0 "paket/VOXERA Kurulum.pkg"
 #
 # Tek bir kurulum paketi uretir (cift tikla -> kurulum sihirbazi). Uc bilesen, "Ozellestir" ile secilebilir:
-#   VST3 eklentisi       -> /Library/Audio/Plug-Ins/VST3/VSTM Tune.vst3
-#   Audio Unit (AU)      -> /Library/Audio/Plug-Ins/Components/VSTM Tune.component
-#   Uygulama (Standalone)-> /Applications/VSTM Tune.app
+#   VST3 eklentisi       -> /Library/Audio/Plug-Ins/VST3/VOXERA.vst3
+#   Audio Unit (AU)      -> /Library/Audio/Plug-Ins/Components/VOXERA.component
+#   Uygulama (Standalone)-> /Applications/VOXERA.app
 # macOS'ta calisir (pkgbuild, productbuild, codesign). Build klasorundeki dosyalara dokunmaz.
 # Paket Apple Developer ID ile imzali / noter onayli degildir; bundle'lar ad-hoc imzalanir
 # (Apple Silicon imzasiz kodu yuklemez).
@@ -27,11 +27,11 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 mkdir -p "$WORK/root/vst3" "$WORK/root/au" "$WORK/root/app" "$WORK/pkgs"
-cp -R "$REL/VST3/VSTM Tune.vst3"      "$WORK/root/vst3/"
-cp -R "$REL/AU/VSTM Tune.component"   "$WORK/root/au/"
-cp -R "$REL/Standalone/VSTM Tune.app" "$WORK/root/app/"
+cp -R "$REL/VST3/VOXERA.vst3"      "$WORK/root/vst3/"
+cp -R "$REL/AU/VOXERA.component"   "$WORK/root/au/"
+cp -R "$REL/Standalone/VOXERA.app" "$WORK/root/app/"
 
-for b in "$WORK/root/vst3/VSTM Tune.vst3" "$WORK/root/au/VSTM Tune.component" "$WORK/root/app/VSTM Tune.app"; do
+for b in "$WORK/root/vst3/VOXERA.vst3" "$WORK/root/au/VOXERA.component" "$WORK/root/app/VOXERA.app"; do
     xattr -cr "$b"
     if ! codesign --verify --strict "$b" 2>/dev/null; then
         echo "ad-hoc imza: $(basename "$b")"

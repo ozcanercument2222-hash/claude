@@ -1,10 +1,12 @@
-# VSTM Tune – gerçek zamanlı vokal autotune
+# VOXERA – gerçek zamanlı vokal autotune
+
+**Dript Audio** ürünü. Eski adı **VSTM Tune** (1.8.0'a kadar): eklenti kimliği değişmedi, eski projeler, otomasyon ve presetler açılır.
 
 Tek düğmeyle **robotik ↔ insansı** arasında gezinen, gerçek zamanlı perde düzeltme plugin'i.
 Formatlar: **VST3**, **AU** (yalnız macOS), **Standalone**. Mono ve stereo. Sürüm **1.6.0 adayı** (değişiklikler: `RELEASE_NOTES.md`,
 1.6 ayrıntıları ve ölçümler: `docs/1.6.0/`).
 
-![VSTM Tune](docs/vstm_tune.png)
+![VOXERA](docs/vstm_tune.png)
 
 ## ROBOTISM düğmesi
 
@@ -158,7 +160,7 @@ ses düzeltilmeden geçer. Sol tık eskisi gibi notayı açar ya da kapatır.
 
 **64 bit host'lar:** double ses blokları desteklenir; motor 32 bitte çalışır.
 
-Kullanıcı presetleri: `<kullanıcı veri klasörü>/VSTM Audio/VSTM Tune/Presets/*.drp`
+Kullanıcı presetleri: `<kullanıcı veri klasörü>/VSTM Audio/VSTM Tune/Presets/*.drp` (klasör eski adla kaldı: mevcut presetler ve yetki dosyası yerinde kalsın diye)
 (Windows: `%APPDATA%`, macOS: `~/Library`, Linux: `~/.config`).
 
 - **`.drp` (1.4):** sürümlü, doğrulanan, sıkıştırılmış ikili biçim (`docs/1.4.0/VSTM_Tune_1.4.0_DRP_Format.md`). Bozuk ya da
@@ -254,16 +256,16 @@ cmake --build build --config Release -j8
 ```
 
 İlk derlemede JUCE 8.0.6 otomatik indirilir. Elinde JUCE varsa: `-DVSTM_JUCE_PATH=/yol/JUCE`.
-Çıktılar `build/VSTMTune_artefacts/Release/` altında (`VST3/VSTM Tune.vst3`, `AU/VSTM Tune.component`, `Standalone/`).
+Çıktılar `build/VSTMTune_artefacts/Release/` altında (`VST3/VOXERA.vst3`, `AU/VOXERA.component`, `Standalone/`).
 
-**Hazır paketler:** GitHub → Actions → **"VSTM Tune derle"** → en üstteki çalışma → sayfanın altındaki *Artifacts*
-(`VSTM-Tune-Windows`, `VSTM-Tune-macOS`, `VSTM-Tune-Linux`; kurulum talimatı paketin içindeki `KURULUM.txt`'de).
+**Hazır paketler:** GitHub → Actions → **"VOXERA derle"** → en üstteki çalışma → sayfanın altındaki *Artifacts*
+(`VOXERA-Windows`, `VOXERA-macOS`, `VOXERA-Linux`; kurulum talimatı paketin içindeki `KURULUM.txt`'de).
 
-**macOS kurulum paketi:** `VSTM-Tune-macOS` içindeki **`VSTM Tune Kurulum.pkg`** dosyasına çift tıkla: sihirbaz VST3'ü
+**macOS kurulum paketi:** `VOXERA-macOS` içindeki **`VOXERA Kurulum.pkg`** dosyasına çift tıkla: sihirbaz VST3'ü
 `/Library/Audio/Plug-Ins/VST3`'e, AU'yu `/Library/Audio/Plug-Ins/Components`'e, uygulamayı `/Applications`'a kurar
 ("Özelleştir" ile seçilebilir, yönetici parolası ister). Paket Apple Developer ID ile imzalı / noter onaylı değil:
 macOS ilk açılışta engellerse *Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç*. Paketi `installer/macos/build_pkg.sh`
-üretir (bir Mac'te: `installer/macos/build_pkg.sh build/VSTMTune_artefacts/Release 1.0.0 "VSTM Tune Kurulum.pkg"`);
+üretir (bir Mac'te: `installer/macos/build_pkg.sh build/VSTMTune_artefacts/Release 1.0.0 "VOXERA Kurulum.pkg"`);
 CI her derlemede paketi macOS makinesine gerçekten kurar, kurulan VST3'ü host gibi yükler ve AU'yu `auval` ile doğrular.
 
 ## Testler
@@ -272,7 +274,7 @@ CI her derlemede paketi macOS makinesine gerçekten kurar, kurulan VST3'ü host 
 cmake -B build -DVSTM_BUILD_TESTS=ON
 cmake --build build --config Release
 ./build/VSTMTune_EngineTest                                  # ses motoru (44.1 / 48 / 96 kHz)
-./build/VSTMTune_PluginTest_artefacts/Release/VSTMTune_PluginTest goruntuler --vst3 "build/VSTMTune_artefacts/Release/VST3/VSTM Tune.vst3"
+./build/VSTMTune_PluginTest_artefacts/Release/VSTMTune_PluginTest goruntuler --vst3 "build/VSTMTune_artefacts/Release/VST3/VOXERA.vst3"
 ```
 
 - **EngineTest:** hard-tune doğruluğu, seviye, şeffaflık + gecikme hizası, ±12 / +7 transpoze, formant, blok boyutu

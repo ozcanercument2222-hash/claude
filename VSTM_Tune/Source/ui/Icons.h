@@ -1,6 +1,6 @@
 #pragma once
 //==============================================================================
-//  Vektorel ikonlar ve VSTM logosu (her olcekte keskin; emoji / font glifi yok)
+//  Vektorel ikonlar ve VOXERA logosu (her olcekte keskin; emoji / font glifi yok)
 //==============================================================================
 #include "Theme.h"
 
@@ -11,60 +11,88 @@ inline juce::PathStrokeType stroke (float w)
     return juce::PathStrokeType (w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
 }
 
-/** "VSTM" wordmark centre-lines on a 131 x 26 grid (stroked 5.4 px, mitred, butt caps). */
+/** "VOXERA" wordmark: centre-lines on a kLogoW x kLogoH grid, stroked 5.4 px (mitred, butt caps). drawLogo()
+    clips the stroke to the 0..26 band, so the diagonals end flat on the cap line and the baseline, and V / A
+    get a flat point. */
+constexpr float kLogoW = 178.0f, kLogoH = 26.0f;
+
 inline juce::Path logoPath()
 {
     juce::Path p;
-    const float t = 2.7f, b = 23.3f;
-    // V
-    p.startNewSubPath (3.0f, t);
-    p.lineTo (21.5f, 23.6f);
-    p.lineTo (40.0f, t);
-    // S
-    p.startNewSubPath (70.6f, t);
-    p.lineTo (50.0f, t);
-    p.quadraticTo (46.5f, t, 46.5f, t + 3.5f);
-    p.lineTo (46.5f, 9.3f);
-    p.quadraticTo (46.5f, 12.8f, 50.0f, 12.8f);
-    p.lineTo (64.0f, 12.8f);
-    p.quadraticTo (67.5f, 12.8f, 67.5f, 16.3f);
-    p.lineTo (67.5f, b - 3.5f);
-    p.quadraticTo (67.5f, b, 64.0f, b);
-    p.lineTo (43.4f, b);
-    // T (its bar runs into the M)
-    p.startNewSubPath (72.2f, t);
-    p.lineTo (98.7f, t);
-    p.startNewSubPath (84.0f, t);
-    p.lineTo (84.0f, 26.0f);
-    // M
-    p.startNewSubPath (98.7f, 26.0f);
-    p.lineTo (98.7f, t);
-    p.lineTo (113.5f, 17.4f);
-    p.lineTo (128.3f, t);
-    p.lineTo (128.3f, 26.0f);
+    float x = 0.0f;
+    // V (flat point 13..17 after the clip)
+    p.startNewSubPath (x + 1.02f, -4.0f);
+    p.lineTo (x + 15.0f, 23.96f);
+    p.lineTo (x + 28.98f, -4.0f);
+    x += 30.0f + 3.5f;
+    // O: a circle, outer diameter 26
+    p.addEllipse (x + 2.7f, 2.7f, 20.6f, 20.6f);
+    x += 26.0f + 3.5f;
+    // X
+    p.startNewSubPath (x + 0.39f, -4.0f);
+    p.lineTo (x + 25.61f, 30.0f);
+    p.startNewSubPath (x + 25.61f, -4.0f);
+    p.lineTo (x + 0.39f, 30.0f);
+    x += 26.0f + 6.0f;
+    // E
+    p.startNewSubPath (x + 20.0f, 2.7f);
+    p.lineTo (x + 2.7f, 2.7f);
+    p.lineTo (x + 2.7f, 23.3f);
+    p.lineTo (x + 20.0f, 23.3f);
+    p.startNewSubPath (x + 2.7f, 13.0f);
+    p.lineTo (x + 18.0f, 13.0f);
+    x += 20.0f + 6.0f;
+    // R: bowl with the same corner radius on both sides, straight leg
+    const float r = 5.0f;
+    p.startNewSubPath (x + 2.7f, 30.0f);
+    p.lineTo (x + 2.7f, 2.7f);
+    p.lineTo (x + 20.3f - r, 2.7f);
+    p.quadraticTo (x + 20.3f, 2.7f, x + 20.3f, 2.7f + r);
+    p.lineTo (x + 20.3f, 13.0f - r);
+    p.quadraticTo (x + 20.3f, 13.0f, x + 20.3f - r, 13.0f);
+    p.lineTo (x + 2.7f, 13.0f);
+    p.startNewSubPath (x + 11.5f, 13.0f);
+    p.lineTo (x + 20.3f, 30.0f);
+    x += 23.0f + 4.0f;
+    // A: the V turned over, crossbar below the middle
+    p.startNewSubPath (x + 1.02f, 30.0f);
+    p.lineTo (x + 15.0f, 2.04f);
+    p.lineTo (x + 28.98f, 30.0f);
+    p.startNewSubPath (x + 7.0f, 17.5f);
+    p.lineTo (x + 23.0f, 17.5f);
     return p;
 }
 
-/** Metallic VSTM wordmark; `area` gives the top-left corner and the height (width follows: 131/26). */
+/** Metallic VOXERA wordmark; `area` gives the top-left corner and the height (width follows: kLogoW / kLogoH). */
 inline void drawLogo (juce::Graphics& g, juce::Rectangle<float> area, float brightness = 1.0f)
 {
+    const float s = area.getHeight() / kLogoH;
     juce::Path outline;
     juce::PathStrokeType (5.4f, juce::PathStrokeType::mitered, juce::PathStrokeType::butt).createStrokedPath (outline, logoPath());
-    outline.applyTransform (juce::AffineTransform::scale (area.getHeight() / 26.0f).translated (area.getX(), area.getY()));
-    const auto ob = outline.getBounds();
+    outline.applyTransform (juce::AffineTransform::scale (s).translated (area.getX(), area.getY()));
+    // cap line and baseline: every stroke ends flat on them
+    const juce::Rectangle<float> band (area.getX() - 2.0f * s, area.getY(), (kLogoW + 4.0f) * s, area.getHeight());
+    auto fillInside = [&g, &outline] (juce::Rectangle<float> clip, float dy)
+    {
+        juce::Graphics::ScopedSaveState state (g);
+        juce::Path c;
+        c.addRectangle (clip);
+        g.reduceClipRegion (c);
+        g.fillPath (outline, juce::AffineTransform::translation (0.0f, dy));
+    };
 
     if (brightness > 0.6f)
     {
         g.setColour (juce::Colours::black.withAlpha (0.55f));
-        g.fillPath (outline, juce::AffineTransform::translation (0.0f, 1.5f));
+        fillInside (band.translated (0.0f, 1.5f), 1.5f);
     }
 
-    juce::ColourGradient grad (juce::Colour (0xffdcdbe1).withMultipliedBrightness (brightness), ob.getX(), ob.getY(),
-                               juce::Colour (0xff86858d).withMultipliedBrightness (brightness), ob.getX(), ob.getBottom(), false);
+    juce::ColourGradient grad (juce::Colour (0xffdcdbe1).withMultipliedBrightness (brightness), band.getX(), band.getY(),
+                               juce::Colour (0xff86858d).withMultipliedBrightness (brightness), band.getX(), band.getBottom(), false);
     grad.addColour (0.45, juce::Colour (0xffbab9c1).withMultipliedBrightness (brightness));
     grad.addColour (0.56, juce::Colour (0xff9c9ba3).withMultipliedBrightness (brightness));
     g.setGradientFill (grad);
-    g.fillPath (outline);
+    fillInside (band, 0.0f);
 }
 
 inline juce::Path chevron (bool right, float size = 8.0f)

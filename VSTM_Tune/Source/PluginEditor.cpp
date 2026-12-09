@@ -99,12 +99,8 @@ void Canvas::drawBackground (juce::Graphics& g)
         g.fillRect (full);
     }
 
-    // header: wordmark + "T U N E"
-    icons::drawLogo (g, { 51.0f, 35.0f, 131.0f, 26.0f }, 0.92f);
-    const char* tune[] = { "T", "U", "N", "E" };
-    const float tuneX[] = { 224.0f, 261.5f, 301.0f, 339.0f };
-    for (int i = 0; i < 4; ++i)
-        drawText (g, tune[i], { tuneX[i], 48.0f }, font (18.5f), juce::Colour (0xffc4c3ca));
+    // header: the VOXERA wordmark
+    icons::drawLogo (g, { 51.0f, 35.0f, icons::kLogoW, icons::kLogoH }, 0.92f);
 
     // halo behind the hero knob (under the title text)
     {
@@ -175,8 +171,8 @@ void Canvas::drawBackground (juce::Graphics& g)
         g.setGradientFill (juce::ColourGradient (juce::Colour (0xff302f37), 0.0f, bar.getY(), juce::Colour (0xff17161c), 0.0f, bar.getBottom(), false));
         g.drawRoundedRectangle (bar.reduced (0.5f), 34.0f, 1.2f);
 
-        icons::drawLogo (g, { 671.0f, 956.0f, 91.0f, 18.0f }, 0.5f);
-        drawText (g, "TUNE", { 774.0f, 966.0f }, font (24.0f, Weight::regular, 0.10f), juce::Colour (0xff5d5c65), juce::Justification::left);
+        // the maker, kept quiet: the product name is in the header
+        drawText (g, "DRIPT AUDIO", { kDesignW * 0.5f, 966.0f }, font (19.0f, Weight::medium, 0.30f), juce::Colour (0xff5d5c65));
     }
 
     // window outline
@@ -860,7 +856,7 @@ void VSTMTuneEditor::showSettingsMenu()
     m.addItem (2, tr ("Show input pitch"), true, display.showInput);
     m.addSeparator();
     m.addItem (3, tr ("Reset all parameters"));
-    m.addItem (4, tr ("About VSTM Tune"));
+    m.addItem (4, tr ("About VOXERA"));
     if (audio.auth.isAdmin())
     {
         m.addSeparator();
@@ -950,7 +946,7 @@ void VSTMTuneEditor::showSettingsMenu()
             pc.endChangeGesture();
         }
         else if (r == 4)
-            juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::NoIcon, juce::String ("VSTM Tune ") + VSTM_TUNE_VERSION,
+            juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::NoIcon, juce::String ("VOXERA ") + VSTM_TUNE_VERSION + " - Dript Audio",
                 trf ("about.text", juce::String (ed.audio.getLatencySamples())), tr ("OK"), &ed);
     });
 }

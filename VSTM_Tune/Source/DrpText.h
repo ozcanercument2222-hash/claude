@@ -7,7 +7,7 @@
 //    [Preset]
 //    format = VSTM-DRP-TEXT
 //    format_version = 2
-//    plugin = VSTM Tune
+//    plugin = VOXERA
 //    plugin_version = 1.6.0
 //    state_version = 2
 //    name = My preset
@@ -35,7 +35,8 @@ namespace vstm::drp::text
 {
 constexpr int kFormatVersion = 2;                          // 1 = the binary .drp (Drp.h)
 constexpr const char* kFormatTag = "VSTM-DRP-TEXT";
-constexpr const char* kPluginName = "VSTM Tune";
+constexpr const char* kPluginName = "VOXERA";
+constexpr const char* kLegacyPluginName = "VSTM Tune";  // the product name up to 1.8.0: such files are still read
 constexpr size_t kMaxTextSize = 512 * 1024;
 
 struct Line

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""VSTM Tune authorization files (.drp, type 2): key generation, signing, inspection.
+"""VOXERA authorization files (.drp, type 2): key generation, signing, inspection.
 
 The ISSUER runs this offline. The private key never goes into the plug-in, the repository or a preset.
 
@@ -8,7 +8,7 @@ The ISSUER runs this offline. The private key never goes into the plug-in, the r
         and DIR/vstm_tune_auth_public_key.txt (32-byte public key + 8-byte key id, hex)
     drp_auth.py sign    --key PRIVATE.pem --out FILE.drp [--label TEXT] [--serial N]
                         [--expires YYYY-MM-DD] [--not-before YYYY-MM-DD]
-        writes an admin authorization for VSTM Tune (role admin = every admin feature)
+        writes an admin authorization for VOXERA (role admin = every admin feature)
     drp_auth.py inspect FILE.drp
     drp_auth.py verify  FILE.drp --public HEX64
 
@@ -144,7 +144,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     k = sub.add_parser("keygen"); k.add_argument("--out", required=True); k.set_defaults(fn=cmd_keygen)
     s = sub.add_parser("sign"); s.add_argument("--key", required=True); s.add_argument("--out", required=True)
-    s.add_argument("--label", default="VSTM Tune admin"); s.add_argument("--serial", type=int, default=1)
+    s.add_argument("--label", default="VOXERA admin"); s.add_argument("--serial", type=int, default=1)
     s.add_argument("--expires"); s.add_argument("--not-before", dest="not_before"); s.set_defaults(fn=cmd_sign)
     i = sub.add_parser("inspect"); i.add_argument("file"); i.set_defaults(fn=cmd_inspect)
     v = sub.add_parser("verify"); v.add_argument("file"); v.add_argument("--public", required=True); v.set_defaults(fn=cmd_verify)

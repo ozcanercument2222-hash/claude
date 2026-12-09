@@ -138,7 +138,7 @@ def main():
         w.writerow(["paket", "dosya"] + [f"{c} (1-5)" for c in CRITERIA] + ["Zaman (s) ve sorun: hangi kelime / nota, ne duyuldu?"])
         for r in rows:
             w.writerow([r["paket"], r["dosya"]] + [""] * (len(CRITERIA) + 1))
-    sheet = ["# VSTM Tune – kör dinleme formu", "",
+    sheet = ["# VOXERA – kör dinleme formu", "",
              "Bu klasördeki her paket aynı kuru vokalin farklı işlenmiş hâllerini içerir. Dosyalar **aynı yüksekliğe**",
              "(-20 LUFS) ve **aynı zamana** (eklenti gecikmesi çıkarılmış) getirilmiştir; adları rastgeledir.",
              "`_ANSWER_KEY` klasörünü **dinleme bitene kadar açmayın**.", "",

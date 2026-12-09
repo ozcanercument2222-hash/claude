@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- VSTM Tune - macOS kurulum sihirbazi (productbuild). @VERSION@ build_pkg.sh tarafindan doldurulur. -->
+<!-- VOXERA - macOS kurulum sihirbazi (productbuild). @VERSION@ build_pkg.sh tarafindan doldurulur. -->
 <installer-gui-script minSpecVersion="2">
-    <title>VSTM Tune @VERSION@</title>
+    <title>VOXERA @VERSION@</title>
     <welcome file="welcome.html" mime-type="text/html"/>
     <conclusion file="conclusion.html" mime-type="text/html"/>
     <options customize="allow" require-scripts="false" hostArchitectures="arm64,x86_64"/>
@@ -17,15 +17,15 @@
     </choices-outline>
 
     <choice id="vst3" title="VST3 plug-in"
-            description="VSTM Tune.vst3 -> /Library/Audio/Plug-Ins/VST3 (FL Studio, REAPER, Ableton Live, Cubase, Studio One ...)">
+            description="VOXERA.vst3 -> /Library/Audio/Plug-Ins/VST3 (FL Studio, REAPER, Ableton Live, Cubase, Studio One ...)">
         <pkg-ref id="com.vstmaudio.vstmtune.pkg.vst3"/>
     </choice>
     <choice id="au" title="Audio Unit (AU) plug-in"
-            description="VSTM Tune.component -> /Library/Audio/Plug-Ins/Components (Logic Pro, GarageBand)">
+            description="VOXERA.component -> /Library/Audio/Plug-Ins/Components (Logic Pro, GarageBand)">
         <pkg-ref id="com.vstmaudio.vstmtune.pkg.au"/>
     </choice>
     <choice id="app" title="Standalone app"
-            description="VSTM Tune.app -> /Applications (works without a DAW)">
+            description="VOXERA.app -> /Applications (works without a DAW)">
         <pkg-ref id="com.vstmaudio.vstmtune.pkg.app"/>
     </choice>
 

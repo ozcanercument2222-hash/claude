@@ -1,7 +1,7 @@
 //==============================================================================
 //  VSTM Tune - plugin katmani testi + arayuz ekran goruntuleri
 //
-//    VSTMTune_PluginTest [goruntu_klasoru] [--vst3 yol/VSTM Tune.vst3]
+//    VSTMTune_PluginTest [goruntu_klasoru] [--vst3 yol/VOXERA.vst3]
 //
 //  Linux'ta ekran olmadan:  xvfb-run -a VSTMTune_PluginTest goruntuler
 //==============================================================================
@@ -1722,7 +1722,7 @@ int main (int argc, char* argv[])
                     everyParam = everyParam && str.contains ("\n" + rp->paramID + " = ");
                     explained = explained && str.contains (rp->getName (64) + " (" + rp->paramID + ")");
                 }
-        const bool header = str.startsWith ("# VSTM Tune preset") && str.contains ("[Preset]\nformat = VSTM-DRP-TEXT\nformat_version = 2\n")
+        const bool header = str.startsWith ("# VOXERA preset") && str.contains ("[Preset]\nformat = VSTM-DRP-TEXT\nformat_version = 2\n")
                          && str.contains ("[Parameters]") && juce::CharPointer_UTF8::isValidString ((const char*) text1.getData(), (int) text1.getSize())
                          && ! isBinary (file1) && (unsigned char) str[0] == '#';
         const bool noSecrets = ! str.contains ("test admin") && ! str.containsIgnoreCase ("signature:") && ! str.containsIgnoreCase ("serial");
@@ -1833,7 +1833,7 @@ int main (int argc, char* argv[])
 
         // tolerant reading: unknown fields kept, damaged lines skipped, BOM + CRLF; refused: no format line, newer version,
         // another plug-in, binary bytes, empty
-        const juce::String good = juce::String::fromUTF8 ("\xef\xbb\xbf# hand edited\r\n[Preset]\r\nformat = VSTM-DRP-TEXT\r\nformat_version = 2\r\nplugin = VSTM Tune\r\nname = Edited\r\n"
+        const juce::String good = juce::String::fromUTF8 ("\xef\xbb\xbf# hand edited\r\n[Preset]\r\nformat = VSTM-DRP-TEXT\r\nformat_version = 2\r\nplugin = VOXERA\r\nname = Edited\r\n"
                                    "[Parameters]\r\nretune = 5000\r\nhumanize = abc\r\nfuture_param = 1.5\r\nmix = 50\r\n[Extra]\r\nfoo = 1\r\n");
         vstm::drp::PresetData pd;
         txt::ReadReport rep;
@@ -1845,7 +1845,8 @@ int main (int argc, char* argv[])
         auto readErr = [&pd] (const juce::String& s) { return txt::read (s.toRawUTF8(), s.getNumBytesAsUTF8(), pd); };
         const bool refused = readErr (variant ("format = VSTM-DRP-TEXT", "format = OTHER")) == Error::badMagic
                           && readErr (variant ("format_version = 2", "format_version = 3")) == Error::unsupportedVersion
-                          && readErr (variant ("plugin = VSTM Tune", "plugin = Other Plug-in")) == Error::wrongPlugin
+                          && readErr (variant ("plugin = VOXERA", "plugin = Other Plug-in")) == Error::wrongPlugin
+                          && readErr (variant ("plugin = VOXERA", "plugin = VSTM Tune")) == Error::none     // the name up to 1.8.0
                           && readErr (variant ("format_version = 2\r\n", "")) == Error::badPayload
                           && txt::read ("", 0, pd) == Error::truncated;
         juce::MemoryBlock binary;
@@ -2160,7 +2161,7 @@ int main (int argc, char* argv[])
             CHECK (plugin != nullptr, "instance created %s", error.toRawUTF8());
             if (plugin != nullptr)
             {
-                CHECK (found[0]->name == "VSTM Tune" && found[0]->manufacturerName == "VSTM Audio", "identity: %s / %s",
+                CHECK (found[0]->name == "VOXERA" && found[0]->manufacturerName == "Dript Audio", "identity: %s / %s",
                        found[0]->name.toRawUTF8(), found[0]->manufacturerName.toRawUTF8());
                 plugin->setPlayConfigDetails (2, 2, kFs, 512);
                 plugin->prepareToPlay (kFs, 512);

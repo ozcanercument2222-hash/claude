@@ -23,7 +23,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override                     { return true; }
 
-    const juce::String getName() const override         { return "VSTM Tune"; }
+    const juce::String getName() const override         { return "VOXERA"; }
     bool acceptsMidi() const override                   { return true; }      // 1.5: MIDI target notes
     bool producesMidi() const override                  { return true; }      // 1.5: notes as MIDI (when switched on)
     bool isMidiEffect() const override                  { return false; }

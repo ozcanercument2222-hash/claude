@@ -1,11 +1,11 @@
--- VSTM Tune - REAPER test project builder and renderer (ReaScript, Lua)
+-- VOXERA - REAPER test project builder and renderer (ReaScript, Lua)
 --
 -- NOT TESTED IN REAPER: written without a REAPER installation (the build machine has none).
 -- If a step fails, the console says which one; README.md lists the same steps for doing them by hand.
 --
 -- Use: open an EMPTY project (48 kHz), Actions > Show action list > New action > Load ReaScript...,
 -- pick this file, run it, choose the folder that make_test_signals.py wrote. The script adds one
--- track per test (named like the render file it must give), puts VSTM Tune on it, sets the
+-- track per test (named like the render file it must give), puts VOXERA on it, sets the
 -- parameters, draws the automation of R09 and renders every track as a stem (WAV) next to the
 -- signals in "renders/". Then: python3 analyze_daw_renders.py <signals> <signals>/renders
 --
@@ -17,7 +17,7 @@ local P = { key = 0, scale = 1, correction = 2, retune = 3, humanize = 4, roboti
 
 local function msg (s) reaper.ShowConsoleMsg (tostring (s) .. "\n") end
 
-local ok, dir = reaper.GetUserInputs ("VSTM Tune DAW test", 1, "Test signal folder:,extrawidth=300",
+local ok, dir = reaper.GetUserInputs ("VOXERA DAW test", 1, "Test signal folder:,extrawidth=300",
                                       reaper.GetProjectPath ("") )
 if not ok then return end
 dir = dir:gsub ("[/\\]$", "")
@@ -64,10 +64,10 @@ for i, t in ipairs (tests) do
   reaper.SetOnlyTrackSelected (tr)
   reaper.SetEditCurPos (0, false, false)
   if reaper.InsertMedia (file (t.src), 0) == 0 then msg ("STOP: cannot import " .. file (t.src)) return end
-  local fx = reaper.TrackFX_AddByName (tr, "VSTM Tune", false, -1)
-  if fx < 0 then msg ("STOP: VSTM Tune (VST3) not found - rescan plugins (Options > Preferences > VST)") return end
+  local fx = reaper.TrackFX_AddByName (tr, "VOXERA", false, -1)
+  if fx < 0 then msg ("STOP: VOXERA (VST3) not found - rescan plugins (Options > Preferences > VST)") return end
   if i == 1 then
-    msg ("VSTM Tune: " .. reaper.TrackFX_GetNumParams (tr, fx) .. " parameters")
+    msg ("VOXERA: " .. reaper.TrackFX_GetNumParams (tr, fx) .. " parameters")
     for k = 0, reaper.TrackFX_GetNumParams (tr, fx) - 1 do
       local _, n = reaper.TrackFX_GetParamName (tr, fx, k, "")
       msg ("  " .. k .. "  " .. n)
@@ -97,7 +97,7 @@ for i, t in ipairs (tests) do
   end
   made[#made + 1] = tr
 end
-reaper.Undo_EndBlock ("VSTM Tune DAW test tracks", -1)
+reaper.Undo_EndBlock ("VOXERA DAW test tracks", -1)
 
 -- render every test track as a stem: <signals>/renders/<track name>.wav, whole project, 48 kHz stereo
 for _, tr in ipairs (made) do reaper.SetTrackSelected (tr, true) end

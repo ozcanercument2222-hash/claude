@@ -1,12 +1,21 @@
 #!/bin/bash
-# VSTM Tune - kurulumdan sonra (root olarak calisir). $3 = hedef disk ("/").
+# VOXERA - kurulumdan sonra (root olarak calisir). $3 = hedef disk ("/").
 # Kurulan dosyalarda "internetten indirildi" isareti kalmasin; Audio Unit listesi yenilensin.
 # Hicbir zaman hata ile bitmez: kurulum bu adim yuzunden basarisiz sayilmamali.
 VOL="${3:-/}"
 VOL="${VOL%/}"
-for item in "Library/Audio/Plug-Ins/VST3/VSTM Tune.vst3" \
-            "Library/Audio/Plug-Ins/Components/VSTM Tune.component" \
-            "Applications/VSTM Tune.app"; do
+# 1.8.0 ve oncesinin adi "VSTM Tune" idi: ayni eklenti (ayni VST3 / AU kimligi). Eski adli kopya
+# kalirsa DAW ayni eklentiyi iki kez gorur, bu yuzden kaldirilir.
+for old in "Library/Audio/Plug-Ins/VST3/VSTM Tune.vst3" \
+           "Library/Audio/Plug-Ins/Components/VSTM Tune.component" \
+           "Applications/VSTM Tune.app"; do
+    if [ -e "$VOL/$old" ]; then
+        /bin/rm -rf "$VOL/$old" 2> /dev/null || true
+    fi
+done
+for item in "Library/Audio/Plug-Ins/VST3/VOXERA.vst3" \
+            "Library/Audio/Plug-Ins/Components/VOXERA.component" \
+            "Applications/VOXERA.app"; do
     if [ -e "$VOL/$item" ]; then
         /usr/bin/xattr -dr com.apple.quarantine "$VOL/$item" 2> /dev/null || true
     fi

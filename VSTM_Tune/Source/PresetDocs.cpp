@@ -166,7 +166,7 @@ drp::text::Document describePreset (const juce::String& name, const std::vector<
     }
 
     auto& h = doc.header;
-    h.add ("VSTM Tune preset - readable .drp (text format 2)");
+    h.add ("VOXERA preset - readable .drp (text format 2)");
     h.add ("Preset name: " + name);
     h.add ("Plug-in version: " + juce::String (VSTM_TUNE_VERSION));
     h.add ("");
@@ -222,7 +222,7 @@ drp::text::Document describePreset (const juce::String& name, const std::vector<
             line.comment.add ("Shown in the plug-in as: " + p->getText (p->convertTo0to1 (v), 64) + (p->getLabel().isNotEmpty() ? " " + p->getLabel() : juce::String()));
         }
         else
-            line.comment.add ("Unknown to VSTM Tune " + juce::String (VSTM_TUNE_VERSION) + ": kept in the file, not used.");
+            line.comment.add ("Unknown to VOXERA " + juce::String (VSTM_TUNE_VERSION) + ": kept in the file, not used.");
         doc.params.push_back (std::move (line));
     }
     return doc;

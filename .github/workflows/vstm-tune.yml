@@ -1,16 +1,16 @@
-# VSTM Tune - otomatik derleme
+# VOXERA - otomatik derleme
 #
 # VSTM_Tune/ altindaki her degisiklikte (veya Actions sayfasindan elle "Run workflow" ile)
 # Windows, macOS ve Linux'ta plugin derlenir, testler calistirilir ve derlenmis dosyalar
 # indirilebilir paket olarak yuklenir:
 #
-#   GitHub -> Actions -> "VSTM Tune derle" -> en ustteki calisma -> sayfanin altindaki "Artifacts"
+#   GitHub -> Actions -> "VOXERA derle" -> en ustteki calisma -> sayfanin altindaki "Artifacts"
 #
-#     VSTM-Tune-Windows : VSTM Tune.vst3 + VSTM Tune.exe (Standalone)
-#     VSTM-Tune-macOS   : VSTM Tune Kurulum.pkg (otomatik kurulum: VST3 + AU + uygulama, Apple Silicon + Intel)
-#                         + VSTM-Tune-macOS.zip (ayni dosyalar, elle kurulum icin)
-#     VSTM-Tune-Linux   : VSTM Tune.vst3 + VSTM_Tune_Standalone
-name: VSTM Tune derle
+#     VOXERA-Windows : VOXERA.vst3 + VOXERA.exe (Standalone)
+#     VOXERA-macOS   : VOXERA Kurulum.pkg (otomatik kurulum: VST3 + AU + uygulama, Apple Silicon + Intel)
+#                         + VOXERA-macOS.zip (ayni dosyalar, elle kurulum icin)
+#     VOXERA-Linux   : VOXERA.vst3 + VOXERA_Standalone
+name: VOXERA derle
 
 on:
   push:
@@ -78,7 +78,7 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           R=build/VSTMTune_artefacts/Release
-          for b in "$R/VST3/VSTM Tune.vst3" "$R/AU/VSTM Tune.component" "$R/Standalone/VSTM Tune.app"; do
+          for b in "$R/VST3/VOXERA.vst3" "$R/AU/VOXERA.component" "$R/Standalone/VOXERA.app"; do
             codesign --verify --strict "$b" 2>/dev/null || codesign --force --sign - "$b"
             codesign --verify --strict --verbose=1 "$b"
           done
@@ -88,53 +88,56 @@ jobs:
         shell: bash
         run: |
           R=build/VSTMTune_artefacts/Release
-          P=paket/VSTM-Tune-$RUNNER_OS
+          P=paket/VOXERA-$RUNNER_OS
           mkdir -p "$P"
-          cp -R "$R/VST3/VSTM Tune.vst3" "$P/"
+          cp -R "$R/VST3/VOXERA.vst3" "$P/"
           cp README.md "$P/"
           cp Resources/fonts/OFL-Inter.txt "$P/"
           if [ "$RUNNER_OS" = "Windows" ]; then
-            cp "$R/Standalone/VSTM Tune.exe" "$P/"
+            cp "$R/Standalone/VOXERA.exe" "$P/"
             printf '%s\r\n' \
-              "VSTM Tune - Windows (64 bit)" "" \
+              "VOXERA - Windows (64 bit)" "" \
               "KURULUM" \
-              "  1) 'VSTM Tune.vst3' klasorunu oldugu gibi su klasorun icine kopyala:" \
+              "  0) Eski surum kuruluysa once 'VSTM Tune.vst3' klasorunu sil (VOXERA'nin eski adi, ayni eklenti)." \
+              "  1) 'VOXERA.vst3' klasorunu oldugu gibi su klasorun icine kopyala:" \
               "       C:\\Program Files\\Common Files\\VST3" \
               "  2) DAW'i yeniden baslat ve plugin taramasi yap." \
               "" \
-              "VSTM Tune.exe: DAW olmadan calisan surum (Standalone)." \
+              "VOXERA.exe: DAW olmadan calisan surum (Standalone)." \
               "" \
               "Windows 'bilinmeyen yayinci' uyarisi verirse: Ek bilgi -> Yine de calistir." \
               "(Dosyalar imzalanmamistir.)" > "$P/KURULUM.txt"
           elif [ "$RUNNER_OS" = "macOS" ]; then
-            cp -R "$R/AU/VSTM Tune.component" "$P/"
-            cp -R "$R/Standalone/VSTM Tune.app" "$P/"
+            cp -R "$R/AU/VOXERA.component" "$P/"
+            cp -R "$R/Standalone/VOXERA.app" "$P/"
             printf '%s\n' \
-              "VSTM Tune - macOS (Apple Silicon + Intel, macOS 11 ve ustu)" "" \
+              "VOXERA - macOS (Apple Silicon + Intel, macOS 11 ve ustu)" "" \
               "KURULUM" \
-              "  VSTM Tune.vst3       ->  ~/Library/Audio/Plug-Ins/VST3/" \
-              "  VSTM Tune.component  ->  ~/Library/Audio/Plug-Ins/Components/   (Logic / GarageBand)" \
+              "  0) Eski surum kuruluysa once 'VSTM Tune.vst3' klasorunu sil (VOXERA'nin eski adi, ayni eklenti)." \
+              "  VOXERA.vst3       ->  ~/Library/Audio/Plug-Ins/VST3/" \
+              "  VOXERA.component  ->  ~/Library/Audio/Plug-Ins/Components/   (Logic / GarageBand)" \
               "  Sonra DAW'i yeniden baslat ve plugin taramasi yap." \
               "" \
               "macOS 'dogrulanamadi / hasarli' derse (dosyalar Apple tarafindan onaylanmamistir):" \
               "  Terminal'de, dosyalari kopyaladiktan sonra:" \
-              "    xattr -cr ~/Library/Audio/Plug-Ins/VST3/VSTM\\ Tune.vst3" \
-              "    xattr -cr ~/Library/Audio/Plug-Ins/Components/VSTM\\ Tune.component" \
+              "    xattr -cr ~/Library/Audio/Plug-Ins/VST3/VOXERA.vst3" \
+              "    xattr -cr ~/Library/Audio/Plug-Ins/Components/VOXERA.component" \
               "  veya Sistem Ayarlari -> Gizlilik ve Guvenlik -> 'Yine de izin ver'." \
               "" \
-              "VSTM Tune.app: DAW olmadan calisan surum (Standalone)." > "$P/KURULUM.txt"
+              "VOXERA.app: DAW olmadan calisan surum (Standalone)." > "$P/KURULUM.txt"
           else
-            cp "$R/Standalone/VSTM Tune" "$P/VSTM_Tune_Standalone"
+            cp "$R/Standalone/VOXERA" "$P/VOXERA_Standalone"
             printf '%s\n' \
-              "VSTM Tune - Linux (x86_64)" "" \
+              "VOXERA - Linux (x86_64)" "" \
               "KURULUM" \
-              "  'VSTM Tune.vst3' klasorunu ~/.vst3/ icine kopyala, DAW'da plugin taramasi yap." \
-              "  VSTM_Tune_Standalone: chmod +x VSTM_Tune_Standalone && ./VSTM_Tune_Standalone" > "$P/KURULUM.txt"
+              "  0) Eski surum kuruluysa once 'VSTM Tune.vst3' klasorunu sil (VOXERA'nin eski adi, ayni eklenti)." \
+              "  'VOXERA.vst3' klasorunu ~/.vst3/ icine kopyala, DAW'da plugin taramasi yap." \
+              "  VOXERA_Standalone: chmod +x VOXERA_Standalone && ./VOXERA_Standalone" > "$P/KURULUM.txt"
           fi
 
       - name: macOS paketini ziple
         if: runner.os == 'macOS'
-        run: cd paket && ditto -c -k --keepParent VSTM-Tune-macOS VSTM-Tune-macOS.zip && rm -rf VSTM-Tune-macOS
+        run: cd paket && ditto -c -k --keepParent VOXERA-macOS VOXERA-macOS.zip && rm -rf VOXERA-macOS
 
       # Cift tiklanan kurulum paketi: VST3 + AU + uygulama dogru klasorlere (installer/macos/)
       # Paket adimi basarisiz olsa da elle kurulum zip'i yuklensin; is "macOS kurulum testi"nde yine kirmizi olur
@@ -143,13 +146,13 @@ jobs:
         continue-on-error: true
         run: |
           V=$(sed -n 's/^project(VSTMTune VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
-          installer/macos/build_pkg.sh build/VSTMTune_artefacts/Release "$V" "paket/VSTM Tune Kurulum.pkg"
+          installer/macos/build_pkg.sh build/VSTMTune_artefacts/Release "$V" "paket/VOXERA Kurulum.pkg"
           cp installer/macos/KURULUM.txt paket/KURULUM.txt
 
       - name: Yukle
         uses: actions/upload-artifact@v4
         with:
-          name: VSTM-Tune-${{ runner.os }}
+          name: VOXERA-${{ runner.os }}
           path: VSTM_Tune/paket/
           if-no-files-found: error
 
@@ -162,7 +165,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           xvfb-run -a build/VSTMTune_PluginTest_artefacts/Release/VSTMTune_PluginTest goruntuler \
-            --vst3 "build/VSTMTune_artefacts/Release/VST3/VSTM Tune.vst3"
+            --vst3 "build/VSTMTune_artefacts/Release/VST3/VOXERA.vst3"
 
       - name: Plugin testi (Windows / macOS)
         if: runner.os != 'Linux'
@@ -170,23 +173,23 @@ jobs:
         timeout-minutes: 10
         run: |
           build/VSTMTune_PluginTest_artefacts/Release/VSTMTune_PluginTest goruntuler \
-            --vst3 "build/VSTMTune_artefacts/Release/VST3/VSTM Tune.vst3"
+            --vst3 "build/VSTMTune_artefacts/Release/VST3/VOXERA.vst3"
 
       # Kurulum paketini gercekten kur; kurulan VST3'u host gibi yukle, kurulan AU'yu Apple'in auval'i ile dogrula
       - name: macOS kurulum testi
         if: runner.os == 'macOS'
         timeout-minutes: 15
         run: |
-          sudo installer -pkg "paket/VSTM Tune Kurulum.pkg" -target /
-          for f in "/Library/Audio/Plug-Ins/VST3/VSTM Tune.vst3" \
-                   "/Library/Audio/Plug-Ins/Components/VSTM Tune.component" \
-                   "/Applications/VSTM Tune.app"; do
+          sudo installer -pkg "paket/VOXERA Kurulum.pkg" -target /
+          for f in "/Library/Audio/Plug-Ins/VST3/VOXERA.vst3" \
+                   "/Library/Audio/Plug-Ins/Components/VOXERA.component" \
+                   "/Applications/VOXERA.app"; do
             test -d "$f" || { echo "kurulmadi: $f"; exit 1; }
             codesign --verify --strict --verbose=1 "$f"
           done
           pkgutil --pkgs | grep vstmtune
           build/VSTMTune_PluginTest_artefacts/Release/VSTMTune_PluginTest kurulum_goruntuler \
-            --vst3 "/Library/Audio/Plug-Ins/VST3/VSTM Tune.vst3"
+            --vst3 "/Library/Audio/Plug-Ins/VST3/VOXERA.vst3"
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           sleep 3
           auval -v aufx Vtn1 Vstm | tee auval.log
