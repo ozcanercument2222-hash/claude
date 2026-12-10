@@ -1,7 +1,7 @@
 # VOXERA readable preset written by hand (AI example).
 # Goal: natural tuning for a Bayati (Uşşak family) melody on D, with the quarter-tone second.
 # Bayati tuning raises the scale's b2 by 50 cents (E half-flat on D); it is paired with the Phrygian scale.
-# Key and scale only load when "Presets keep key and scale" is OFF (see the guide).
+# Key, scale and the tuning system only load when "Presets keep key and scale" is OFF (see the guide).
 
 [Preset]
 format = VSTM-DRP-TEXT

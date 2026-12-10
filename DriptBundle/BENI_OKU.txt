@@ -46,11 +46,12 @@ YAPAY ZEKÂ İLE SES AYARI
   3) Yapay zekâ sana bir preset dosyası ya da ayar verir:
        VOXERA (.drp)
          Eklentide preset adına tıkla -> "Import preset..." ("Preset içe aktar...") -> dosyayı seç.
-         Presetle ton ve dizi de değişsin istiyorsan aynı menüde "Presets keep key and scale"
-         ("Presetler ton ve diziyi korur") seçeneğini kapat.
+         Presetle ton, dizi ve makam akordu da değişsin istiyorsan aynı menüde
+         "Presets keep key and scale" ("Presetler ton ve diziyi korur") seçeneğini kapat.
        SUBMARIN (.sbmpreset)
-         Dosyayı Belgeler\Dript Audio\SUBMARIN\Presets klasörüne kaydet (klasör yoksa oluştur),
-         sonra eklentide preset menüsünü aç: dosya adıyla listede görünür.
+         Eklentide üstteki preset adına tıkla -> "Open Preset Folder" -> dosyayı açılan klasöre
+         kaydet (Belgeler\Dript Audio\SUBMARIN\Presets). Preset adına tekrar tıkla: dosya adıyla
+         "User" başlığının altında görünür.
        SNASER
          Preset dosyası yok, yapay zekâ sana bir yüzde söyler. Düğmeye sağ tıkla ->
          "Enter amount..." -> değeri yaz.
